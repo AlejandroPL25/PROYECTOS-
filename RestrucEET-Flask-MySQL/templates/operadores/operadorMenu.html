@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel Operador | Sistema de Empaque</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/operadores/operador_menu.css') }}">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#1e293b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body class="bg-surface">
+
+<div id="contenido-principal">
+    <!-- Navbar Personalizable -->
+    <nav id="menuOperador" class="navbar navbar-expand-lg navbar-dark sticky-top shadow-sm main-navbar" style="background-color: #900c14; transition: background-color 0.3s ease;">
+        <div class="container-fluid px-3 px-lg-4">
+            <span class="navbar-brand fw-bold d-flex align-items-center gap-2 text-white">
+                <div class="brand-icon">
+                    <i class="bi bi-box-seam-fill"></i>
+                </div>
+                <span>Panel Operador</span>
+            </span>
+        
+            <div class="d-flex align-items-center gap-2 gap-md-3">
+                <!-- Selector de Color Personalizado -->
+                <label for="colorPickerMenu" class="btn-theme-picker" title="Personalizar color del menú">
+                    <i class="bi bi-palette-fill text-white"></i>
+                    <input type="color" id="colorPickerMenu" value="#900c14">
+                </label>
+
+                <!-- Podio -->
+                <a href="{{ url_for('operador_podium.ver_podium') }}" class="btn btn-podium btn-sm shadow-sm">
+                    <i class="bi bi-trophy-fill text-dark me-1"></i>
+                    <span class="d-none d-sm-inline fw-bold text-dark">Podio</span>
+                </a>
+
+                <!-- Operador Activo -->
+                <div class="user-pill d-none d-md-flex align-items-center gap-2">
+                    <div class="user-avatar">
+                        <i class="bi bi-person-fill"></i>
+                    </div>
+                    <div class="d-flex flex-column lh-1 text-start">
+                        <span class="text-white-50 small-label">Operador</span>
+                        <span class="text-white fw-semibold small-name">{{ current_user.nombre }} {{ current_user.apellido }}</span>
+                    </div>
+                </div>
+
+                <!-- Botón Salir -->
+                <button onclick="cerrarSesion()" class="btn-logout" title="Cerrar sesión">
+                    <i class="bi bi-box-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido Principal -->
+    <main class="container-fluid py-4 px-3 px-lg-5">
+        
+        <!-- Header & Buscador -->
+        <div class="row align-items-center gy-3 mb-4">
+            <div class="col-12 col-md-6">
+                <h1 class="page-title mb-1">Pedidos Disponibles</h1>
+                <p class="page-subtitle mb-0">Gestiona y procesa las órdenes de empaque asignadas.</p>
+            </div>
+            
+            <div class="col-12 col-md-6">
+                <div class="search-wrapper shadow-sm">
+                    <i class="bi bi-search search-icon"></i>
+                    <input type="search" name="q" class="form-control search-input" placeholder="Buscar por pedido, cliente o SKU...">
+                </div>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 border-0 shadow-sm mb-4" role="alert">
+                <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <!-- Vista Desktop (Tabla Estilizada con Fondo Blanco y Letras de Color) -->
+        <div class="card main-card d-none d-md-block shadow-sm border-0">
+            <div class="table-responsive">
+                <table class="table custom-table align-middle mb-0">
+<thead id="tablaEncabezado" class="shadow-sm">
+    <tr>
+        <th class="ps-4 py-3 border-0 text-uppercase fw-bold" style="font-size: 0.8rem; letter-spacing: 0.05em; transition: background-color 0.3s ease;">Detalles del Pedido</th>
+        <th class="py-3 border-0 text-uppercase fw-bold" style="font-size: 0.8rem; letter-spacing: 0.05em; transition: background-color 0.3s ease;">Cliente</th>
+        <th class="py-3 border-0 text-center text-uppercase fw-bold" style="font-size: 0.8rem; letter-spacing: 0.05em; transition: background-color 0.3s ease;">Estatus Operativo</th>
+        <th class="py-3 border-0 text-center text-uppercase fw-bold" style="font-size: 0.8rem; letter-spacing: 0.05em; transition: background-color 0.3s ease;">Solicitud Admin</th>
+        <th class="text-center py-3 pe-4 border-0 text-uppercase fw-bold" style="font-size: 0.8rem; letter-spacing: 0.05em; transition: background-color 0.3s ease;">Acciones</th>
+    </tr>
+</thead>
+                    <tbody>
+                        {% for p in pedidos %}
+                        <tr class="order-row {% if p['es_antiguo'] %}old-order d-none{% endif %} bg-white">
+                            <td class="ps-4 py-3">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="order-id">#{{ p.order_id }}</span>
+                                    <span class="badge-orden">Orden: {{ p.orden_surtido }}</span>
+                                </div>
+                                <div class="order-ref text-truncate" style="max-width: 200px;" title="{{ p.referencia }}">
+                                    <i class="bi bi-qr-code-scan me-1"></i>Ref: {{ p.referencia }}
+                                </div>
+                            </td>
+                            <td class="py-3">
+                                <div class="client-name mb-1 text-wrap" style="max-width: 250px;">{{ p.cliente }}</div>
+                                <div class="order-date"><i class="bi bi-clock me-1"></i>{{ p.fecha_pedido }}</div>
+                            </td>
+                            <td class="py-3 text-center">
+                                <span class="status-pill status-{{ p.status | lower | replace(' ', '-') }}">
+                                    <i class="bi bi-circle-fill me-1 small"></i>{{ p.status }}
+                                </span>
+                            </td>
+                            <td class="py-3 text-center">
+                                <span class="status-pill status-admin">
+                                    <i class="bi bi-shield-check me-1"></i>{{ p.estado or 'Sin trámites' }}
+                                </span>
+                            </td>
+                            <td class="py-3 pe-4 text-center">
+                                <div class="d-flex justify-content-center align-items-center gap-2">
+                                    {% if p.status == 'Pendiente' %}
+                                        {% if p.auditado == 0 or not p.auditado %}
+                                            <a href="{{ url_for('operador_pedidos.auditoria_pedido', orden_surtido=p.orden_surtido) }}" class="btn btn-action btn-auditar">
+                                                <i class="bi bi-clipboard-check-fill me-1"></i> Auditar
+                                            </a>
+                                            <button class="btn btn-action btn-disabled border" disabled>
+                                                <i class="bi bi-lock-fill me-1"></i> Surtir
+                                            </button>
+                                        {% else %}
+                                            <button class="btn btn-action btn-auditado" disabled>
+                                                <i class="bi bi-check-all me-1"></i> Auditado
+                                            </button>
+                                            <form action="{{ url_for('operador_pedidos.lookup_pedido') }}" method="POST" class="m-0">
+                                                <input type="hidden" name="order_id" value="{{ p.order_id }}">
+                                                <input type="hidden" name="orden_surtido" value="{{ p.orden_surtido }}">
+                                                <button type="submit" class="btn btn-action btn-surtir">
+                                                    <i class="bi bi-box-seam me-1"></i> Surtir
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    {% elif p.status == 'En curso' %}
+                                        <form action="{{ url_for('operador_pedidos.lookup_pedido') }}" method="POST" class="m-0">
+                                            <input type="hidden" name="order_id" value="{{ p.order_id }}">
+                                            <input type="hidden" name="orden_surtido" value="{{ p.orden_surtido }}">
+                                            <button type="submit" class="btn btn-action btn-retomar">
+                                                <i class="bi bi-play-circle-fill me-1"></i> Retomar
+                                            </button>
+                                        </form>
+                                    {% elif p.status in ['Surtido', 'Entregado'] %}
+                                        <div class="dropdown">
+                                            <button class="btn btn-action btn-docs dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                                <i class="bi bi-file-earmark-text-fill me-1"></i> Documentos
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3">
+                                                <li><a class="dropdown-item py-2" href="{{ url_for('operador_etiquetas.generarPDF_Operador', orden_surtido=p.orden_surtido) }}?order_id={{ p.order_id }}" onclick="window.open(this.href, 'Reporte', 'width=850,height=700'); return false;"><i class="bi bi-file-pdf text-danger me-2"></i> Reporte PDF</a></li>
+                                                <li><a class="dropdown-item py-2" href="{{ url_for('operador_etiquetas.reimprimir_etiquetas_interno', order_id=p.order_id) }}" onclick="window.open(this.href, 'Tags', 'width=850,height=700'); return false;"><i class="bi bi-tags-fill text-primary me-2"></i> Etiquetas Internas</a></li>
+                                                <li><a class="dropdown-item py-2" href="{{ url_for('operador_etiquetas.reimprimir_etiquetas_externo', order_id=p.order_id) }}" onclick="window.open(this.href, 'Tags', 'width=850,height=700'); return false;"><i class="bi bi-tags text-info me-2"></i> Etiquetas Externas</a></li>
+                                            </ul>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center py-5 text-muted">No hay pedidos disponibles.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Vista Móvil Adaptativa (Tarjetas Limpias) -->
+        <div class="d-block d-md-none mobile-orders-container">
+            {% for p in pedidos %}
+            <div class="mobile-order-card shadow-sm mb-3 p-3 bg-white {% if p['es_antiguo'] %}old-order d-none{% endif %}">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="order-id fs-5">#{{ p.order_id }}</span>
+                    <span class="status-pill status-{{ p.status | lower | replace(' ', '-') }}">
+                        {{ p.status }}
+                    </span>
+                </div>
+                <div class="client-name mb-1 fw-bold">{{ p.cliente }}</div>
+                <div class="d-flex justify-content-between align-items-center text-muted small mb-3">
+                    <span><i class="bi bi-box me-1"></i>Orden: {{ p.orden_surtido }}</span>
+                    <span><i class="bi bi-clock me-1"></i>{{ p.fecha_pedido }}</span>
+                </div>
+                <div class="mobile-card-actions pt-2 border-top d-flex gap-2 justify-content-end">
+                    {% if p.status == 'Pendiente' %}
+                        {% if p.auditado == 0 or not p.auditado %}
+                            <a href="{{ url_for('operador_pedidos.auditoria_pedido', orden_surtido=p.orden_surtido) }}" class="btn btn-action btn-auditar w-100 justify-content-center py-2">
+                                <i class="bi bi-clipboard-check-fill me-1"></i> Auditar
+                            </a>
+                        {% else %}
+                            <form action="{{ url_for('operador_pedidos.lookup_pedido') }}" method="POST" class="w-100 m-0">
+                                <input type="hidden" name="order_id" value="{{ p.order_id }}">
+                                <input type="hidden" name="orden_surtido" value="{{ p.orden_surtido }}">
+                                <button type="submit" class="btn btn-action btn-surtir w-100 justify-content-center py-2">
+                                    <i class="bi bi-box-seam me-1"></i> Surtir
+                                </button>
+                            </form>
+                        {% endif %}
+                    {% elif p.status == 'En curso' %}
+                        <form action="{{ url_for('operador_pedidos.lookup_pedido') }}" method="POST" class="w-100 m-0">
+                            <input type="hidden" name="order_id" value="{{ p.order_id }}">
+                            <input type="hidden" name="orden_surtido" value="{{ p.orden_surtido }}">
+                            <button type="submit" class="btn btn-action btn-retomar w-100 justify-content-center py-2">
+                                <i class="bi bi-play-circle-fill me-1"></i> Retomar
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+    </main>
+</div>
+
+<script src="{{ url_for('static', filename='js/operadores/operador_menu.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

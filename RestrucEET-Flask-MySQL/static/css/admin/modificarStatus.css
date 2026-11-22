@@ -1,0 +1,250 @@
+/* FONDO Y TIPOGRAFÍA GENERAL */
+body { 
+    background-color: #f4f6f9; 
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* MINI-HERO Y CONTENEDOR FLOTANTE */
+.mini-hero {
+    background: linear-gradient(135deg, #212529 0%, #343a40 100%); /* Tema oscuro para herramientas */
+    border-bottom-left-radius: 1.5rem;
+    border-bottom-right-radius: 1.5rem;
+}
+.floating-container {
+    margin-top: -3.5rem;
+    position: relative;
+    z-index: 2;
+}
+
+/* TARJETA PRINCIPAL Y COMPONENTES */
+.card-main { background-color: #ffffff; }
+
+.order-display { 
+    background-color: #f8f9fa; 
+    border-radius: 16px; 
+    padding: 20px; 
+    text-align: center; 
+    border: 2px dashed #dee2e6; 
+}
+
+/* PESTAÑAS (PILLS) MODERNAS */
+.nav-pills {
+    background-color: #f1f3f5;
+}
+.nav-pills .nav-link { 
+    font-weight: 600; 
+    color: #6c757d; 
+    transition: all 0.3s ease; 
+}
+.nav-pills .nav-link.active { 
+    background-color: #ffffff; 
+    color: #0d6efd; 
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05); 
+}
+.nav-pills .nav-link:hover:not(.active) {
+    background-color: rgba(255,255,255,0.5);
+}
+
+/* TABLA ELIMINAR SERIES */
+.table-group-header { background-color: #f8f9fa; }
+.z-index-1 { z-index: 1; }
+
+/* CÓDIGO DRAG & DROP IGUAL */
+.shadow-inner { box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+
+:root {
+    --dnd-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Animación de entrada cuando los artículos aparecen en una caja (con stagger via --i) */
+@keyframes pop-in {
+    0% { opacity: 0; transform: scale(0.85) translateY(14px); }
+    60% { opacity: 1; }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes lift-away {
+    0% { opacity: 1; transform: scale(1) rotate(0deg); }
+    100% { opacity: 0; transform: scale(0.7) rotate(-4deg); }
+}
+
+.serie-drag-item {
+    padding: 10px; margin-bottom: 8px; background-color: #fff;
+    border: 1px solid #dee2e6; border-left: 5px solid #0d6efd;
+    border-radius: 6px; cursor: grab; user-select: none;
+    transition: transform 0.2s var(--dnd-ease), box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.18s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    animation: pop-in 0.35s var(--dnd-ease) both;
+    animation-delay: calc(var(--i, 0) * 45ms); 
+    will-change: transform, opacity;
+}
+
+.serie-drag-item:hover {
+    transform: translateY(-3px) scale(1.015);
+    box-shadow: 0 8px 16px rgba(13, 110, 253, 0.15);
+    border-left-color: #0b5ed7;
+}
+
+.serie-drag-item:active {
+    cursor: grabbing;
+    transform: scale(0.96);
+    transition-duration: 0.08s;
+}
+
+.serie-drag-item.selected {
+    background-color: #e7f1ff;
+    border-color: #0d6efd;
+    border-left-width: 8px;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    transform: scale(0.98); 
+}
+
+.serie-drag-item.selected:hover {
+    transform: translateY(-2px) scale(0.99);
+}
+
+.serie-drag-item.drag-hidden {
+    opacity: 0 !important;
+    height: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+}
+
+@keyframes count-bump {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.35); }
+    100% { transform: scale(1); }
+}
+.count-badge-bump {
+    animation: count-bump 0.3s var(--dnd-ease);
+}
+
+@keyframes pulse-zone {
+    0% { box-shadow: 0 0 0 0 rgba(13, 110, 253, 0.4); }
+    70% { box-shadow: 0 0 0 15px rgba(13, 110, 253, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(13, 110, 253, 0); }
+}
+
+@keyframes success-flash {
+    0% { background-color: #d1f7dd; }
+    100% { background-color: transparent; }
+}
+
+@keyframes shake-zone {
+    10%, 90% { transform: translateX(-1px); }
+    20%, 80% { transform: translateX(2px); }
+    30%, 50%, 70% { transform: translateX(-4px); }
+    40%, 60% { transform: translateX(4px); }
+}
+
+@keyframes float-empty {
+    0%, 100% { transform: translateY(0); opacity: 0.6; }
+    50% { transform: translateY(-6px); opacity: 0.9; }
+}
+.empty-msg i, .drop-zone .bi-wind {
+    display: inline-block;
+    animation: float-empty 2.4s ease-in-out infinite;
+}
+
+.drop-zone {
+    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    position: relative;
+}
+
+.drop-zone.drag-active {
+    border-style: dashed !important;
+    background-color: rgba(13, 110, 253, 0.03);
+}
+
+.drop-zone.dragover {
+    background-color: #f0f7ff !important;
+    border: 3px dashed #0d6efd !important;
+    animation: pulse-zone 1.5s infinite;
+}
+
+.drop-zone.drop-success {
+    animation: success-flash 0.6s ease-out;
+}
+
+.drop-zone.drop-shake {
+    animation: shake-zone 0.4s ease-in-out;
+    border-color: #dc3545 !important;
+}
+
+#dnd-toast-wrap {
+    position: fixed; bottom: 24px; right: 24px; z-index: 2000;
+    display: flex; flex-direction: column; gap: 8px;
+}
+@keyframes toast-in {
+    0% { opacity: 0; transform: translateY(12px) scale(0.95); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.dnd-toast {
+    min-width: 260px; max-width: 340px; padding: 12px 16px; border-radius: 10px;
+    color: #fff; font-size: 0.9rem; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    animation: toast-in 0.25s var(--dnd-ease) both;
+    display: flex; align-items: center; gap: 8px;
+}
+.dnd-toast.toast-error { background-color: #dc3545; }
+.dnd-toast.toast-success { background-color: #198754; }
+.dnd-toast.toast-hide {
+    animation: toast-in 0.2s ease reverse both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .serie-drag-item, .drop-zone, .empty-msg i, .drop-zone .bi-wind, .dnd-toast {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* 
+   ANIMACIONES DE INTERFAZ (UI) Y PESTAÑAS
+*/
+
+/* 1. Animación general de entrada de la tarjeta principal */
+.animate-enter {
+    animation: slideUpFade 0.6s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+@keyframes slideUpFade {
+    from { 
+        opacity: 0; 
+        transform: translateY(30px); 
+    }
+    to { 
+        opacity: 1; 
+        transform: translateY(0); 
+    }
+}
+
+/* 2. Mejora a las transiciones de las pestañas (Tabs) de Bootstrap */
+.tab-pane.fade {
+    transition: opacity 0.3s linear, transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transform: translateY(15px);
+}
+
+.tab-pane.fade.show {
+    transform: translateY(0);
+}
+
+/* Clases dinámicas inyectadas por JS para el contenido de las pestañas */
+.tab-inner-element {
+    opacity: 0;
+}
+
+/* Optimización de rendimiento para tablas masivas */
+.btn-eliminar-rapido {
+    transition: none !important;
+    animation: none !important;
+}
+
+.btn-eliminar-rapido:hover,
+.btn-eliminar-rapido:active,
+.btn-eliminar-rapido:focus {
+    transform: none !important;
+    box-shadow: none !important;
+}

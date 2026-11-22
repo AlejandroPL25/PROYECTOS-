@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evidencias - Pedido {{ order_id }}</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/operadores/subir_evidencia.css') }}">
+</head>
+<body>
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            
+            <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px; background-color: #f8f9fa;">
+                <div class="card-body py-2 px-4 d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-stopwatch-fill fs-4 text-primary me-2"></i>
+                        <span class="fw-bold text-secondary text-uppercase" style="font-size: 0.9rem;">Tiempo en curso</span>
+                    </div>
+                    <div class="bg-white px-3 py-1 shadow-sm border border-primary-subtle" style="border-radius: 8px;">
+                        <span id="cronometro" class="fw-bolder fs-4 text-primary font-monospace">--:--:--</span>
+                    </div>
+                </div>
+            </div>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show mb-4" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="card card-evidencia p-3">
+                <div class="card-body">
+                    <h2 class="h5 fw-bold text-center">Captura de Evidencias</h2>
+                    <p class="text-muted small text-center mb-4">Orden: <strong>{{ orden_surtido1 }}</strong> | ID: <strong>{{ order_id }}</strong></p>
+
+                    <hr>
+
+                    <div id="camera-section" class="mb-4 text-center">
+                        <div id="camera-container" style="display: none;">
+                            <video id="video" autoplay playsinline class="w-100 mb-2"></video>
+                            <button type="button" class="btn btn-light btn-sm shadow" onclick="takeSnapshot()">
+                                <i class="bi bi-camera-fill me-1"></i> Capturar Foto
+                            </button>
+                        </div>
+                        <button type="button" id="btn-open-webcam" class="btn btn-outline-primary w-100 mb-2" onclick="startWebcam()">
+                            <i class="bi bi-laptop me-2"></i> Activar Cámara de Laptop
+                        </button>
+                    </div>
+
+                    <form id="form-evidencias" action="{{ url_for('operador.subir_evidencia') }}" method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="order_id" value="{{ order_id }}">
+                        <input type="hidden" name="orden_surtido" value="{{ orden_surtido1 }}">
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold">Modo Android (Cámara incorporada)</label>
+                            <div class="drop-zone border rounded p-4 text-center bg-light" style="cursor: pointer;" onclick="document.getElementById('input-fotos').click()">
+                                <i class="bi bi-phone-vibrate text-primary h3 d-block mb-2"></i>
+                                <span class="small fw-bold text-muted">Toca para abrir cámara del dispositivo</span>
+                                <input type="file" name="fotos" id="input-fotos" class="d-none" multiple accept="image/*" capture="environment">
+                            </div>
+                        </div>
+                        
+                        <!-- FOTOS PREVIAS TOMADAS DESDE AGREGAR SERIE  -->
+                        {% if fotos_previas %}
+                        <div class="mb-4 text-start bg-white p-3 border rounded shadow-sm">
+                            <label class="form-label small fw-bold text-success"><i class="bi bi-cloud-check-fill me-1"></i>Fotos rápidas ya en el expediente:</label>
+                            <div class="row g-2">
+                                {% for f in fotos_previas %}
+                                <div class="col-4" id="foto-guardada-{{ f.id }}">
+                                    <div class="position-relative d-inline-block w-100">
+                                        <!-- Se asume que agregaste la ruta de ver_foto en Operador.py -->
+                                        <img src="{{ url_for('admin_bp.ver_foto', foto_id=f.id) }}" class="img-thumbnail border-success shadow-sm rounded-3 w-100" style="height: 110px; object-fit: cover;">
+                                        <button type="button" class="btn btn-danger btn-sm position-absolute rounded-circle shadow" 
+                                                style="top: -8px; right: -8px; width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; z-index: 10;"
+                                                onclick="eliminarFotoServidor({{ f.id }})">
+                                            <i class="bi bi-trash fw-bold"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                 {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div id="preview-container" class="row g-2 mb-4"></div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg fw-bold shadow-sm" id="btn-submit" disabled>
+                                <i class="bi bi-cloud-arrow-up me-2"></i>Guardar Evidencias
+                            </button>
+                        </div>
+                    </form>
+
+                    {% if evidencias_subidas %}
+                    <div class="mt-4 pt-4 border-top">
+                        <form method="GET" action="{{ url_for('operador.validar_master_box_html') }}">
+                            <input type="hidden" name="order_id" value="{{ order_id }}">
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-success btn-lg fw-bold shadow-sm">
+                                    Ir al Pesaje <i class="bi bi-arrow-right ms-2"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-4 text-center">
+                        <a href="{{ url_for('operador_pedidos.lookup_pedido') }}" class="btn btn-link text-decoration-none text-muted small">
+                            <i class="bi bi-chevron-left"></i> Regresar al Menú
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalInactividad" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-warning border-2 shadow-lg">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title fw-bold"><i class="bi bi-clock-history me-2"></i>Sistema Pausado</h5>
+            </div>
+            <div class="modal-body text-center py-4">
+                <i class="bi bi-hourglass-split display-1 text-warning mb-3"></i>
+                <h4 class="fw-bold">Se detectó inactividad</h4>
+                <p class="text-muted mb-0">El reloj de este pedido se ha detenido automáticamente para proteger tus métricas durante esta espera.</p>
+            </div>
+            <div class="modal-footer justify-content-center border-0 pb-4">
+                <button type="button" class="btn btn-warning btn-lg fw-bold px-5" onclick="window.reanudarReloj()">
+                    <i class="bi bi-play-circle-fill me-2"></i>REANUDAR PROCESO
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    window.CronometroConfig = {
+        orderId: "{{ order_id | default('') }}",
+        statusPedido: "{{ status_pedido | default('') }}",
+        surtidoFinalizado: "{{ surtido_finalizado | default('False') }}" === "True",
+        startedAt: "{{ started_at | default('') }}",
+        elapsedSeconds: parseInt("{{ elapsed_seconds | default('0') }}") || 0,
+        tiempoPerdido: parseInt("{{ tiempo_perdido | default('0') }}") || 0,
+        urlAjustarTiempo: "{{ url_for('operador_pedidos.ajustar_tiempo_reloj') }}",
+        tiempoLimiteMinutos: 5 
+    };
+</script>
+
+<script src="{{ url_for('static', filename='js/cronometro.js') }}"></script>
+<script src="{{ url_for('static', filename='js/guardar_progreso.js') }}"></script>
+<script src="{{ url_for('static', filename='js/renovacion_token.js') }}"></script>
+<script src="{{ url_for('static', filename='js/operadores/subir_evidencia.js') }}"></script>
+
+</body>
+</html>

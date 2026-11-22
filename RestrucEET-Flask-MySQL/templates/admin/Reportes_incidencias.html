@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Incidencias - Centro de Mando</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- Enlazamos el nuevo CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/admin_incidencias.css') }}">
+</head>
+
+<body class="bg-light">
+
+<!-- NAVBAR GLOBAL -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+    <div class="container-fluid px-4">
+        <span class="navbar-brand fw-bold"><i class="bi bi-shield-exclamation me-2 text-danger"></i>Logística & Empaque</span>
+        <div class="ms-auto">
+            <a href="{{ url_for('admin_bp.admin_menu') }}" class="btn btn-outline-light btn-sm fw-bold rounded-pill px-3">
+                <i class="bi bi-house-door me-1"></i> Volver al panel
+            </a>
+        </div>
+    </div>
+</nav>
+
+<!-- MINI-HERO -->
+<div class="mini-hero text-white text-center pb-5 pt-4">
+    <div class="container">
+        <h2 class="fw-bolder mb-1">Monitor de Incidencias</h2>
+        <p class="text-white-50">Panel de control y seguimiento de anomalías reportadas en el almacén.</p>
+    </div>
+</div>
+
+<div class="container-fluid px-lg-5 floating-container pb-5">
+    
+    <!-- BUSCADOR FLOTANTE -->
+    <div class="row justify-content-center mb-4">
+        <div class="col-lg-6 col-md-8">
+            <form action="{{ url_for('admin_bp.listado_incidencias') }}" method="GET" id="formBuscador">
+                <div class="input-group search-bar bg-white shadow-lg">
+                    <span class="input-group-text bg-transparent border-0 text-danger ps-4"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control border-0 bg-transparent py-3" placeholder="Buscar por orden, cliente o tipo de incidencia..." autocomplete="off">
+                    {% if search_query %}
+                        <a href="{{ url_for('admin_bp.listado_incidencias') }}" class="btn btn-light rounded-pill px-3 m-1 d-flex align-items-center text-muted" title="Limpiar"><i class="bi bi-x-lg"></i></a>
+                    {% endif %}
+                    <button type="submit" class="btn btn-dark rounded-pill px-4 fw-bold m-1">Rastrear</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CONTENEDOR DE LA TABLA -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden animate-ui" style="--anim-order: 0;">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4 py-3 text-muted small fw-bold text-uppercase letter-spacing-1">Orden</th>
+                        <th class="py-3 text-muted small fw-bold text-uppercase letter-spacing-1 text-start">Cliente</th>
+                        <th class="py-3 text-muted small fw-bold text-uppercase letter-spacing-1 w-25">Tipo de Incidencia</th>
+                        <th class="py-3 text-muted small fw-bold text-uppercase letter-spacing-1">Áreas Involucradas</th>
+                        <th class="py-3 text-muted small fw-bold text-uppercase letter-spacing-1 text-center">Total</th>
+                        <th class="py-3 text-muted small fw-bold text-uppercase letter-spacing-1">Fecha</th>
+                        <th class="pe-4 py-3 text-muted small fw-bold text-uppercase letter-spacing-1 text-center">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in pedidos %}
+                    <tr class="animate-row bg-white" style="--anim-order: {{ loop.index }};">
+                        <td class="ps-4 py-3">
+                            <span class="badge bg-light text-dark border border-secondary-subtle px-3 py-2 fs-6 shadow-sm">
+                                <i class="bi bi-hash text-danger opacity-75"></i>{{ p.orden_surtido }}
+                            </span>
+                        </td>
+                        <td class="text-start py-3 fw-bold text-dark fs-6">{{ p.cliente }}</td>
+                        
+                        <!-- Incidencias -->
+                        <td class="py-3">
+                            <div class="d-flex flex-wrap gap-1">
+                            {% if p.incidencias %}
+                                {% for tipo in p.incidencias.split(',') %}
+                                    <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle rounded-pill px-2 py-1 fw-semibold shadow-sm">
+                                        {{ tipo.strip() }}
+                                    </span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="badge bg-light text-muted border rounded-pill px-2 py-1"><i class="bi bi-check-circle me-1"></i>Sin incidencias</span>
+                            {% endif %}
+                            </div>
+                        </td>
+
+                        <!-- Áreas responsables -->
+                        <td class="py-3">
+                            <div class="d-flex flex-wrap gap-1">
+                            {% if p.areas_responsables %}
+                                {% for area in p.areas_responsables.split(',') %}
+                                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2 py-1 fw-semibold shadow-sm">
+                                        <i class="bi bi-diagram-3-fill me-1 opacity-50"></i>{{ area.strip() }}
+                                    </span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="badge bg-light text-muted border rounded-pill px-2 py-1">No definida</span>
+                            {% endif %}
+                            </div>
+                        </td>
+
+                        <!-- Total incidencias -->
+                        <td class="text-center py-3">
+                            <div class="d-inline-flex align-items-center justify-content-center bg-danger text-white rounded-circle shadow-sm fw-bold" style="width: 32px; height: 32px;">
+                                {{ p.total_incidencias }}
+                            </div>
+                        </td>
+
+                        <!-- Fecha -->
+                        <td class="py-3">
+                            <span class="text-secondary small fw-semibold bg-light px-2 py-1 rounded border">
+                                <i class="bi bi-calendar-event me-1 text-muted"></i>{{ p.fecha_pedido }}
+                            </span>
+                        </td>
+
+                        <!-- Acción -->
+                        <td class="text-center pe-4 py-3">
+                            <a href="{{ url_for('admin_bp.incidencias_por_orden', orden_surtido=p.orden_surtido) }}" class="btn btn-primary btn-sm rounded-pill fw-bold shadow-sm btn-action bg-gradient">
+                                Revisar <i class="bi bi-arrow-right-short ms-1"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="py-5 text-center bg-white">
+                            <i class="bi bi-shield-check display-1 d-block mb-3 text-success opacity-50"></i>
+                            <h4 class="fw-bold text-dark">Todo en orden</h4>
+                            <p class="text-muted mb-0">No se encontraron pedidos con incidencias bajo estos parámetros.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- PAGINACIÓN -->
+        {% if total_pages > 1 %}
+        <div class="card-footer bg-white border-top py-3">
+            <nav aria-label="Navegación de páginas">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                        <a class="page-link rounded-pill px-3 mx-1 border-0 fw-bold text-dark" href="{{ url_for('admin_bp.listado_incidencias', page=page-1, q=search_query) }}">
+                            <i class="bi bi-chevron-left me-1"></i> Anterior
+                        </a>
+                    </li>
+                    
+                    {% for p in range(1, total_pages + 1) %}
+                        {% if p == 1 or p == total_pages or (p >= page - 2 and p <= page + 2) %}
+                            <li class="page-item {% if p == page %}active{% endif %}">
+                                <a class="page-link rounded-circle mx-1 px-3 border-0 {% if p == page %}shadow-sm{% endif %}" href="{{ url_for('admin_bp.listado_incidencias', page=p, q=search_query) }}">{{ p }}</a>
+                            </li>
+                        {% elif p == page - 3 or p == page + 3 %}
+                            <li class="page-item disabled"><span class="page-link border-0 bg-transparent text-muted">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                        <a class="page-link rounded-pill px-3 mx-1 border-0 fw-bold text-dark" href="{{ url_for('admin_bp.listado_incidencias', page=page+1, q=search_query) }}">
+                            Siguiente <i class="bi bi-chevron-right ms-1"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- Enlazamos el nuevo JS -->
+<script src="{{ url_for('static', filename='js/admin/admin_incidencias.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

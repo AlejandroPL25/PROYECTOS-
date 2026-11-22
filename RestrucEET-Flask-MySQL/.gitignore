@@ -1,0 +1,34 @@
+# Archivos compilados de Python
+__pycache__/
+*.pyc
+__init__.py
+*.log
+
+# Archivos de entorno virtual (si llegas a usar uno)
+venv/
+env/
+
+# ¡SÚPER IMPORTANTE! Variables de entorno (Contraseñas)
+.env
+
+# Logs de la aplicación
+errores_servidor.log
+pruebaT.py
+worker.py
+manifest.json
+sw.js
+web.config
+
+# Carpetas de subidas y descargas temporales
+uploads/
+PDFs/
+Excel/
+
+# Scripts/PDFs de prueba locales (no forman parte del repo)
+tests/test_etiqueta_173769.py
+tests/etiqueta_test_orden_173769_caja3081.pdf
+# Trae credenciales SMTP en claro para la demo de tracking
+enviar_demo_tracking.py
+
+# Pruebas
+.pytest_cache/

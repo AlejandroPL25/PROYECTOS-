@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Detalle Pedido #{{ pedido.id }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/admin_pedido_detalle.css') }}">
+</head>
+<body class="bg-light">
+
+<!-- NAVBAR GLOBAL -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+    <div class="container-fluid px-4">
+        <span class="navbar-brand fw-bold"><i class="bi bi-file-text me-2 text-primary"></i>Expediente del Pedido</span>
+        <div class="ms-auto">
+            <a href="{{ url_for('admin_bp.admin_ver_pedidos') }}" class="btn btn-outline-light btn-sm fw-bold rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i> Volver al historial
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-5">
+
+    <div class="row g-4">
+        <!-- COLUMNA IZQUIERDA (Sidebar de Datos) -->
+        <div class="col-lg-4">
+            <div class="sticky-sidebar">
+                
+                <!-- Tarjeta Principal de Info -->
+                <div class="card shadow-sm border-0 rounded-4 mb-4 overflow-hidden animate-slide-up">
+                    <div class="bg-primary pt-4 pb-5 text-center text-white position-relative">
+                        <span class="small text-white-50 text-uppercase fw-bold letter-spacing-1">Orden de Surtido</span>
+                        <h1 class="display-5 fw-bolder mb-0 mt-1">{{ pedido.orden_surtido }}</h1>
+                        
+                        <!-- Badge de estado flotante -->
+                        <div class="position-absolute bottom-0 start-50 translate-middle-x mb-n3">
+                            <span class="badge bg-white text-dark shadow-sm px-4 py-2 fs-6 rounded-pill border">{{ pedido.status }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="card-body pt-5 px-4 pb-4 animate-slide-up">
+                        <div class="info-group mb-3">
+                            <div class="info-label"><i class="bi bi-person-badge me-1"></i> Empacador</div>
+                            <div class="info-value fw-bold text-dark">{{ pedido.operador_nombre }} {{ pedido.operador_apellido }}</div>
+                        </div>
+
+                        <div class="info-group mb-3">
+                            <div class="info-label"><i class="bi bi-shield-check me-1"></i> Auditor</div>
+                            <div class="info-value">
+                                {% if pedido.auditado == 1 %}
+                                    <span class="badge bg-success-subtle text-success-emphasis px-2 py-1"><i class="bi bi-check-circle-fill me-1"></i>{{ pedido.auditor_nombre }}</span>
+                                {% else %}
+                                    <span class="text-muted small fst-italic"><i class="bi bi-x-circle me-1"></i>{{ pedido.auditor_nombre }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <hr class="border-secondary opacity-10 my-3">
+
+                        <div class="info-group mb-3">
+                            <div class="info-label"><i class="bi bi-building me-1"></i> Cliente</div>
+                            <div class="info-value">{{ pedido.cliente }}</div>
+                        </div>
+                        
+                        <div class="info-group mb-3">
+                            <div class="info-label"><i class="bi bi-tag me-1"></i> Referencia</div>
+                            <div class="info-value"><span class="badge bg-light border text-dark">{{ pedido.referencia }}</span></div>
+                        </div>
+                        
+                        <div class="info-group mb-3">
+                            <div class="info-label"><i class="bi bi-calendar3 me-1"></i> Fecha del Pedido</div>
+                            <div class="info-value text-muted small">{{ pedido.fecha_pedido }}</div>
+                        </div>
+                        
+                        <div class="info-group">
+                            <div class="info-label"><i class="bi bi-geo-alt me-1"></i> Destino</div>
+                            <div class="info-value small text-muted lh-sm">{{ pedido.direccion_envio }}</div>
+                        </div>
+
+                        <hr class="border-secondary opacity-10 my-3">
+
+                        <!-- BOTÓN DE AUDITORÍA (Solo aparece si hay cambios) -->
+                        {% if auditoria_info and historial_cambios %}
+                        <div class="animate-slide-up mt-4">
+                            <button type="button" class="btn btn-warning w-100 fw-bold shadow-sm rounded-4 py-3 text-dark" data-bs-toggle="modal" data-bs-target="#modalAuditoria">
+                                <i class="bi bi-exclamation-triangle-fill me-2"></i>Ver Ajustes de Auditoría
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Tarjeta de Incidencias de Producto (Si existen) -->
+                {% if inc_producto %}
+                <div class="card shadow-sm border-0 rounded-4 border-start border-4 border-warning animate-slide-up">
+                    <div class="card-body p-4">
+                        <h6 class="text-warning-emphasis fw-bolder mb-3"><i class="bi bi-bug-fill me-2 text-warning"></i>Reportes a Nivel Producto</h6>
+                        <div class="d-flex flex-column gap-2">
+                            {% for i in inc_producto %}
+                            <div class="p-3 bg-warning-subtle rounded-3">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <div class="fw-bold text-dark small">{{ i.sku }}</div>
+                                    <span class="badge bg-warning text-dark" style="font-size: 0.65rem;">{{ i.tipo }}</span>
+                                </div>
+                                <div class="font-monospace text-muted mb-2" style="font-size: 0.75rem;"><i class="bi bi-upc-scan me-1"></i>{{ i.series_code or 'Sin serie' }}</div>
+                                <p class="small text-dark mb-1 lh-sm">{{ i.descripcion }}</p>
+                                <div class="text-secondary text-end" style="font-size: 0.65rem;">{{ i.created_at }}</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- COLUMNA DERECHA (Tiempos, Contenido, Incidencias Globales) -->
+        <div class="col-lg-8">
+
+            <!-- TIEMPOS DE OPERACIÓN -->
+            <div class="card shadow-sm border-0 rounded-4 mb-4 animate-slide-up">
+                <div class="card-header bg-white p-4 border-bottom-0 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bolder text-dark"><i class="bi bi-stopwatch-fill me-2 text-primary"></i>Cronómetro de Empaque</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="row g-0 text-center border-top">
+                        <!-- Inicio -->
+                        <div class="col-md-3 border-end p-4 hover-bg-light transition-200">
+                            <div class="text-muted small fw-bold text-uppercase letter-spacing-1 mb-2">Inició</div>
+                            <h3 class="fw-bolder mb-1 text-dark">
+                                {% if pedido.started_at %}{{ pedido.started_at.strftime('%H:%M:%S') }}{% else %}--:--:--{% endif %}
+                            </h3>
+                            <div class="text-secondary small">{{ pedido.started_at.strftime('%d/%m/%Y') if pedido.started_at else 'Pendiente' }}</div>
+                        </div>
+
+                        <!-- Fin -->
+                        <div class="col-md-3 border-end p-4 hover-bg-light transition-200">
+                            <div class="text-muted small fw-bold text-uppercase letter-spacing-1 mb-2">Finalizó</div>
+                            <h3 class="fw-bolder mb-1 text-dark">
+                                {% if pedido.finished_at %}{{ pedido.finished_at.strftime('%H:%M:%S') }}{% else %}--:--:--{% endif %}
+                            </h3>
+                            <div class="text-secondary small">{{ pedido.finished_at.strftime('%d/%m/%Y') if pedido.finished_at else 'En curso' }}</div>
+                        </div>
+
+                        <!-- Pausa -->
+                        <div class="col-md-3 border-end p-4 bg-light">
+                            <div class="text-warning-emphasis small fw-bold text-uppercase letter-spacing-1 mb-2"><i class="bi bi-pause-circle-fill me-1"></i> Pausado</div>
+                            <h3 class="fw-bolder mb-1 text-warning">
+                                <script>
+                                    let totalS = {{ pedido.tiempo_pausado_segundos or 0 }};
+                                    let h = Math.floor(totalS / 3600); let m = Math.floor((totalS % 3600) / 60); let s = totalS % 60;
+                                    document.write(h.toString().padStart(2, '0') + ':' + m.toString().padStart(2, '0') + ':' + s.toString().padStart(2, '0'));
+                                </script>
+                            </h3>
+                            <div class="text-secondary small">Tiempo excluido</div>
+                        </div>
+
+                        <!-- Total -->
+                        <div class="col-md-3 p-4 bg-primary-subtle d-flex flex-column justify-content-center">
+                            <div class="text-primary small fw-bold text-uppercase letter-spacing-1 mb-2">Duración Neta</div>
+                            <h3 class="fw-bolder mb-0 text-primary">
+                                {% if pedido.duracion_total %}
+                                    {{ pedido.duracion_total | string | replace('days', 'Días') | replace('day', 'Día') }}
+                                {% else %}
+                                    <span class="fs-6 opacity-50">Calculando...</span>
+                                {% endif %}
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- CONTENIDO DEL PEDIDO -->
+            <div class="card shadow-sm border-0 rounded-4 mb-4 animate-slide-up">
+                <div class="card-header bg-white p-4 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bolder text-dark"><i class="bi bi-box-seam me-2 text-info"></i>Contenido del Paquete</h5>
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis px-3 py-2 rounded-pill">{{ contenido|length }} Partidas</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                        <table class="table table-hover align-middle mb-0 border-transparent">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4 py-3 text-muted">Contenedor</th>
+                                    <th class="py-3 text-muted">SKU</th>
+                                    <th class="py-3 text-muted w-50">Descripción</th>
+                                    <th class="text-center pe-4 py-3 text-muted">Cant.</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for c in contenido %}
+                                <tr>
+                                    <td class="ps-4">
+                                        {% if c.numero_caja %}
+                                            {% if c.es_pallet == 1 %}
+                                                <span class="badge bg-info text-white shadow-sm"><i class="bi bi-layers-half me-1"></i>Pallet #{{ c.numero_caja }}</span>
+                                            {% else %}
+                                                <span class="badge bg-light text-dark border shadow-sm"><i class="bi bi-box me-1"></i>Caja #{{ c.numero_caja }}</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary-emphasis">Sin asignar</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="fw-bold text-dark">{{ c.product_sku }}</td>
+                                    <td class="small text-secondary">{{ c.description }}</td>
+                                    <td class="text-center pe-4 font-monospace fs-6 fw-bold">{{ c.amount }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INCIDENCIAS GLOBALES DEL PEDIDO -->
+            <div class="card shadow-sm border-0 rounded-4 animate-slide-up">
+                <div class="card-header bg-white p-4 border-bottom-0">
+                    <h5 class="mb-0 fw-bolder text-danger"><i class="bi bi-exclamation-octagon-fill me-2"></i>Historial de Incidencias</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if inc_pedido %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-danger-subtle text-danger">
+                                <tr>
+                                    <th class="ps-4 py-3">Tipo</th>
+                                    <th class="py-3 w-50">Descripción</th>
+                                    <th class="pe-4 py-3 text-end">Fecha de Reporte</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for inc in inc_pedido %}
+                                <tr>
+                                    <td class="ps-4"><span class="badge bg-danger text-white">{{ inc.tipo }}</span></td>
+                                    <td class="small text-dark lh-sm py-3">{{ inc.descripcion }}</td>
+                                    <td class="small text-muted text-end pe-4 font-monospace">{{ inc.created_at }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 bg-light rounded-bottom-4">
+                        <i class="bi bi-shield-check text-success display-3 d-block mb-3 opacity-75"></i>
+                        <h5 class="fw-bold text-dark">Todo en orden</h5>
+                        <p class="text-muted mb-0">El proceso general del pedido fluyó sin contratiempos.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- NUEVO MODAL DE AUDITORÍA -->
+{% if auditoria_info and historial_cambios %}
+<div class="modal fade" id="modalAuditoria" tabindex="-1" aria-labelledby="modalAuditoriaLabel" aria-hidden="true">
+  <!-- Agregamos modal-dialog-scrollable para el scroll interno y modal-lg para hacerla ancha -->
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+    <div class="modal-content border-0 rounded-4 shadow-lg">
+      
+      <!-- Encabezado del Modal -->
+      <div class="modal-header border-bottom-0 bg-warning-subtle text-warning-emphasis rounded-top-4 p-4">
+        <div>
+            <h5 class="modal-title fw-bolder mb-1" id="modalAuditoriaLabel">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>Ajuste de Auditoría Detectado
+            </h5>
+            <div class="small text-dark opacity-75">
+                <i class="bi bi-clock me-1"></i>Modificado el: {{ auditoria_info.fecha_modificacion.strftime('%d/%m/%Y %H:%M') }}
+            </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      
+      <!-- Cuerpo del Modal (Aquí va el scroll) -->
+      <div class="modal-body p-4 bg-white">
+        
+        <!-- Motivo declarado -->
+        <div class="mb-4 p-3 bg-light rounded-3 border-start border-3 border-secondary">
+            <span class="small text-muted text-uppercase fw-bold letter-spacing-1 mb-1 d-block">Motivo del Ajuste</span>
+            <p class="mb-0 text-dark font-italic lh-sm">"{{ auditoria_info.motivo }}"</p>
+        </div>
+
+        <h6 class="fw-bold text-dark mb-3">Detalle de Artículos Modificados</h6>
+        
+        <!-- Tabla con encabezado fijo (sticky-top) -->
+        <div class="table-responsive border rounded-3">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light sticky-top" style="z-index: 1;">
+                    <tr>
+                        <th class="py-3 text-muted text-uppercase small ps-4" style="width: 20%;">SKU</th>
+                        <th class="py-3 text-muted text-uppercase small">Descripción</th>
+                        <th class="text-center py-3 text-muted text-uppercase small" style="width: 15%;">Original</th>
+                        <th class="text-center py-3 text-muted text-uppercase small pe-4" style="width: 15%;">Enviado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cambio in historial_cambios %}
+                    <tr>
+                        <td class="fw-bold text-dark font-monospace ps-4" style="white-space: nowrap;">{{ cambio.product_sku }}</td>
+                        <td class="small text-secondary">{{ cambio.description }}</td>
+                        <td class="text-center fw-semibold text-muted">{{ cambio.cantidad_antes }}</td>
+                        <td class="text-center fw-bold text-dark pe-4">{{ cambio.cantidad_despues }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+      </div>
+      
+      <!-- Pie del Modal -->
+      <div class="modal-footer border-top-0 p-4">
+        <button type="button" class="btn btn-secondary rounded-pill px-4 fw-bold" data-bs-dismiss="modal">Cerrar Detalles</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/renovacion_token.js') }}"></script> 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin/admin_pedido_detalle.js') }}"></script>
+</body>
+</html>

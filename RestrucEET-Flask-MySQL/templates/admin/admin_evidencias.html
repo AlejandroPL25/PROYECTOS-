@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Evidencias de Empaque - Centro de Mando</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/admin_evidencias.css') }}">
+</head>
+<body class="bg-light">
+
+<!-- NAVBAR GLOBAL -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+    <div class="container-fluid px-4">
+        <span class="navbar-brand fw-bold"><i class="bi bi-camera-fill me-2 text-primary"></i>Logística & Empaque</span>
+        <div class="ms-auto">
+            <a href="{{ url_for('admin_bp.admin_menu') }}" class="btn btn-outline-light btn-sm fw-bold rounded-pill px-3">
+                <i class="bi bi-house-door me-1"></i> Volver al panel
+            </a>
+        </div>
+    </div>
+</nav>
+
+<!-- MINI-HERO -->
+<div class="mini-hero text-white text-center">
+    <div class="container">
+        <h2 class="fw-bolder mb-1">Registro Fotográfico</h2>
+        <p class="text-white-50">Auditoría visual de los productos a empacar y el contenedor finalizado.</p>
+    </div>
+</div>
+
+<div class="container-fluid px-lg-5 floating-container pb-5">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm rounded-4 border-0 mb-4" role="alert">
+            <i class="bi bi-info-circle-fill me-2"></i>{{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- BUSCADOR FLOTANTE -->
+    <div class="row justify-content-center mb-5">
+        <div class="col-lg-6 col-md-8">
+            <form action="{{ url_for('admin_bp.ver_evidencias_empaque') }}" method="GET">
+                <div class="input-group search-bar bg-white shadow-lg">
+                    <span class="input-group-text bg-transparent border-0 text-primary ps-4"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" id="buscadorOrdenes" value="{{ search_query }}" class="form-control border-0 bg-transparent py-3" placeholder="Buscar por Orden de Surtido o ID de pedido..." autocomplete="off">
+                    {% if search_query %}
+                        <a href="{{ url_for('admin_bp.ver_evidencias_empaque') }}" class="btn btn-light rounded-pill px-3 m-1 d-flex align-items-center text-muted" title="Limpiar"><i class="bi bi-x-lg"></i></a>
+                    {% endif %}
+                    <button type="submit" class="btn btn-dark rounded-pill px-4 fw-bold m-1">Buscar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- GRID DE ÁLBUMES DE FOTOS -->
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4" id="contenedorEvidencias">
+        {% for e in pedidos_con_fotos %}
+        <div class="col evidencia-item animate-ui" style="--anim-order: {{ loop.index0 }};">
+            <div class="card h-100 shadow-sm border-0 album-card bg-white rounded-4 overflow-hidden" onclick="abrirAlbum({{ e.order_id }}, {{ e.orden_surtido }})">
+                
+                <!-- PORTADA DEL ÁLBUM CON FOTO REAL -->
+                <div class="album-cover-container position-relative bg-light">
+                    {% if e.portada_id %}
+                        <img src="{{ url_for('admin_bp.ver_foto', foto_id=e.portada_id) }}" class="w-100 h-100 object-fit-cover" alt="Portada Evidencia" loading="lazy">
+                    {% else %}
+                        <div class="w-100 h-100 d-flex align-items-center justify-content-center bg-secondary-subtle text-secondary">
+                            <i class="bi bi-image" style="font-size: 3rem;"></i>
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Capa Hover Interactiva -->
+                    <div class="album-overlay d-flex align-items-center justify-content-center">
+                        <i class="bi bi-play-circle-fill text-white" style="font-size: 3.5rem; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));"></i>
+                    </div>
+                </div>
+                
+                <div class="card-body text-center p-4">
+                    <span class="badge bg-primary-subtle text-primary-emphasis mb-2 rounded-pill px-3 py-2 fw-bold">Ord. {{ e.orden_surtido }}</span>
+                    <h6 class="fw-bolder text-dark mb-0">Pedido #{{ e.order_id }}</h6>
+                </div>
+                
+                <div class="card-footer bg-transparent border-0 text-center pb-4 pt-0">
+                    <small class="text-muted fw-semibold"><i class="bi bi-clock me-1"></i>{{ e.fecha_reciente.strftime('%d/%m/%Y') if e.fecha_reciente else 'Sin fecha' }}</small>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-center py-5 w-100 animate-ui">
+            <div class="bg-white rounded-4 shadow-sm p-5 mx-auto" style="max-width: 500px;">
+                <i class="bi bi-camera text-secondary opacity-50 display-1 d-block mb-3"></i>
+                <h4 class="fw-bold text-dark">No hay evidencias</h4>
+                <p class="text-muted mb-0">No se encontraron fotografías registradas para esta búsqueda.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- PAGINACIÓN MODERNIZADA -->
+    {% if total_pages > 1 %}
+    <nav class="mt-5 d-flex justify-content-center animate-ui" style="--anim-order: 10;">
+        <ul class="pagination mb-0 bg-white p-2 rounded-pill shadow-sm">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link border-0 rounded-pill px-3 text-dark fw-bold" href="{{ url_for('admin_bp.ver_evidencias_empaque', page=page-1, q=search_query) }}">
+                    <i class="bi bi-chevron-left me-1"></i> Anterior
+                </a>
+            </li>
+            <li class="page-item disabled mx-1">
+                <span class="page-link border-0 bg-light rounded-pill text-muted px-4">Pág. {{ page }} de {{ total_pages }}</span>
+            </li>
+            <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                <a class="page-link border-0 rounded-pill px-3 text-dark fw-bold" href="{{ url_for('admin_bp.ver_evidencias_empaque', page=page+1, q=search_query) }}">
+                    Siguiente <i class="bi bi-chevron-right ms-1"></i>
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+
+<!-- LIGHTBOX / MODAL CARRUSEL -->
+<div class="modal fade" id="albumModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg"> <!-- Cambiado de modal-xl a modal-lg para hacerlo más compacto -->
+        <div class="modal-content bg-dark border-0 shadow-lg overflow-hidden rounded-4">
+            
+            <!-- ENCABEZADO CON BOTÓN DE DESCARGA -->
+            <div class="modal-header border-0 pb-0 position-absolute top-0 w-100 z-index-3 d-flex justify-content-between" style="background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);">
+                <h5 class="text-white mb-0 p-3 fw-bold shadow-text"><i class="bi bi-images me-2 text-info"></i>Orden <span id="albumOrdenSpan" class="text-warning"></span></h5>
+                
+                <div class="p-3 d-flex align-items-center">
+                    <!-- Botón de Descarga Oculto por defecto -->
+                    <a id="btnDescargarFoto" href="#" download class="btn btn-sm btn-info rounded-pill fw-bold me-3 shadow" style="display:none;">
+                        <i class="bi bi-cloud-arrow-down-fill me-1"></i> Descargar
+                    </a>
+                    <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            
+            <!-- CUERPO DEL MODAL (ALTURA RESTRINGIDA) -->
+            <div class="modal-body p-0 position-relative bg-black d-flex align-items-center justify-content-center" style="height: 65vh;">
+                 <!-- Spinner -->
+                 <div id="albumSpinner" class="text-center" style="display: none;">
+                    <div class="spinner-border text-info" style="width: 3rem; height: 3rem;" role="status"></div>
+                    <div class="text-white-50 mt-3 fw-bold letter-spacing-1">Cargando fotos...</div>
+                 </div>
+
+                <!-- Carrusel -->
+                <div id="carouselExampleControls" class="carousel slide w-100 h-100" data-bs-ride="false" style="display:none;">
+                    <div class="carousel-inner h-100" id="carouselInner">
+                        <!-- Las imágenes se inyectan por JS -->
+                    </div>
+                    
+                    <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleControls" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon bg-dark bg-opacity-75 rounded-circle p-3" aria-hidden="true" style="width: 3rem; height: 3rem;"></span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleControls" data-bs-slide="next">
+                        <span class="carousel-control-next-icon bg-dark bg-opacity-75 rounded-circle p-3" aria-hidden="true" style="width: 3rem; height: 3rem;"></span>
+                    </button>
+                </div>
+                
+                <!-- Vacio -->
+                <div id="albumVacio" class="text-center py-5" style="display:none;">
+                    <i class="bi bi-image-alt text-white-50 display-1 mb-3"></i>
+                    <h5 class="text-white fw-bold">Imágenes no disponibles</h5>
+                </div>
+            </div>
+            
+            <!-- Etiqueta Flotante Inferior -->
+            <div class="modal-footer border-0 justify-content-center position-absolute bottom-0 w-100 z-index-3 pb-4" style="background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); pointer-events: none;">
+                <h5 id="carouselCaption" class="text-white mb-0 fw-bold px-4 py-2 bg-dark bg-opacity-50 rounded-pill shadow" style="backdrop-filter: blur(5px);"></h5>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin/admin_evidencias.js') }}"></script>
+
+</body>
+</html>

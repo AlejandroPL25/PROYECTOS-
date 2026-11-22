@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registrar Incidencias | Sistema de Empaque</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/operadores/registrar_incidencias.css') }}">
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark sticky-top">
+    <div class="container-fluid px-4">
+        <span class="navbar-brand fw-bold">
+            <i class="bi bi-exclamation-octagon-fill me-2"></i>Módulo de Incidencias
+        </span>
+        <a href="/operador/pedidos" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-arrow-left"></i> Volver a Pedidos
+        </a>
+    </div>
+</nav>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            
+            <div class="alert alert-warning-custom shadow-sm mb-4 p-3">
+                <div class="d-flex">
+                    <i class="bi bi-info-circle-fill fs-4 me-3"></i>
+                    <div>
+                        <h6 class="fw-bold mb-1">Información Importante</h6>
+                        <p class="mb-0 small">Registrar una incidencia notificará automáticamente al administrador. El pedido quedará bloqueado en el estado solicitado hasta que se autorice la gestión.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-incident">
+                <div class="card-body p-4 p-md-5">
+                    
+                    <div class="text-center mb-5">
+                        <span class="text-muted small text-uppercase fw-bold">Gestión de Pedido</span>
+                        <h3 class="fw-bold text-dark">Pedido #{{ order_id }}</h3>
+                        <input type="hidden" id="order_id" value="{{ order_id }}">
+                    </div>
+
+                    <div class="section-header">
+                        <h5 class="fw-bold mb-1">1. Detalle de la Incidencia</h5>
+                        <p class="text-muted small">Describa el problema encontrado físicamente.</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Tipo de problema</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-tag-fill"></i></span>
+                            <select id="tipo" class="form-select border-start-0" required name="tipo">
+                                <option value="" selected disabled>-- Seleccione el tipo de error --</option>
+                                <option value="Lectura fallida">No se puede leer QR / Código de serie / Barras</option>
+                                <option value="Serie duplicada">Código de serie duplicado</option>
+                                <option value="QR no compatible">QR que no acepta el programa</option>
+                                <option value="Producto dañado">Producto dañado</option>
+                                <option value="Sin código">Producto sin código de serie</option>
+                                <option value="Faltante">Producto faltante</option>
+                                <option value="Producto incorrecto">Producto incorrecto</option>
+                                <option value="Error de inventario">Error de inventario</option>
+                                <option value="Cancelación cliente">Cancelación solicitada por el cliente</option>
+                                <option value="Otro">Otro (Especificar en descripción)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Área donde se originó el error</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-diagram-3"></i></span>
+                            <select id="area" class="form-select border-start-0" required name="area">
+                                <option value="" selected disabled>-- Seleccione el área --</option>
+                                <option value="Diseño">Diseño</option>
+                                <option value="Pickeadores">Pickeadores</option>
+                                <option value="Devoluciones">Devoluciones</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-5">
+                        <label class="form-label">Descripción detallada</label>
+                        <textarea id="descripcion" class="form-control" rows="3" 
+                            placeholder="Ej: La caja llegó abierta y falta 1 unidad de SKU..."></textarea>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-5">
+                        <button type="button" class="btn btn-danger btn-register" onclick="registrarIncidencia()">
+                            <i class="bi bi-send-check me-2"></i>Registrar y Enviar Solicitud
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.API_CONFIG = {
+        registrarIncidenciaUrl: "{{ url_for('operador_incidencias.registrar_incidencias_js') }}",
+        volverSurtidoUrl: "{{ url_for('operador.insert_new_series') }}"
+    };
+</script>
+<script src="{{ url_for('static', filename='js/operadores/registrar_incidencias.js') }}"></script>
+<script src="{{ url_for('static', filename='js/renovacion_token.js') }}"></script>
+<script src="{{ url_for('static', filename='js/guardar_progreso.js') }}"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

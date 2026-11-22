@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>Configuración de Surtido | Orden #{{ order_id }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/operadores/configurar_cajas.css') }}">
+</head>
+<body class="bg-slate">
+
+<!-- Encabezado Oscuro (Igual al de Auditoría) -->
+>
+<header class="navbar-audit sticky-top w-100">
+    <div class="w-100 d-flex align-items-center justify-content-between px-3 px-md-4">
+        <div class="d-flex align-items-center gap-3">
+            <a href="{{ url_for('operador_pedidos.operador_ver_pedidos') }}" class="btn-back-icon" aria-label="Regresar">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <div>
+                <span class="audit-subtitle">MÓDULO DE SURTIDO</span>
+                <h1 class="audit-title">Orden #{{ order_id }}</h1>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Contenedor Principal Limitado -->
+<main class="container-audit py-4 px-3">
+
+    <!-- Tarjeta de Estado Actual -->
+    <section class="ux-card mb-4 text-center">
+        <div class="mb-2">
+            {% if tipo_envio_seleccionado == 'modo_libre' or tipo_envio_seleccionado == none or tipo_envio_seleccionado == '' %}
+                <div class="icon-circle bg-warning-soft text-warning mx-auto mb-3"><i class="bi bi-shuffle"></i></div>
+                <h3 class="fw-bold mb-1 text-dark">Empaque Dinámico</h3>
+            {% elif tipo_envio_recomendado == 'pallet_solo' %}
+                <div class="icon-circle bg-success-soft text-success mx-auto mb-3"><i class="bi bi-truck"></i></div>
+                <h3 class="fw-bold mb-1 text-dark">Cubicaje de Pallet Directo</h3>
+            {% elif tipo_envio_recomendado == 'cajas_pallet' %}
+                <div class="icon-circle bg-warning-soft text-warning mx-auto mb-3"><i class="bi bi-stack"></i></div>
+                <h3 class="fw-bold mb-1 text-dark">Cubicaje Mixto (Cajas + Pallet)</h3>
+            {% else %}
+                <div class="icon-circle bg-primary-soft text-primary mx-auto mb-3"><i class="bi bi-cpu-fill"></i></div>
+                <h3 class="fw-bold mb-1 text-dark">Asistente de Cubicaje</h3>
+            {% endif %}
+        </div>
+        <p class="text-muted mb-0">
+            Modo de trabajo actual para el pedido <strong class="text-dark">#{{ order_id }}</strong>
+        </p>
+    </section>
+
+    <!-- Formulario de Configuración -->
+    <section class="ux-card mb-4">
+        <form method="GET" action="{{ url_for('operador.configurar_cajas', order_id=order_id) }}">
+            <input type="hidden" name="orden_surtido" value="{{ orden_surtido }}">
+            
+            <label class="fw-bold text-dark mb-2 d-block">¿Cómo deseas procesar este pedido?</label>
+            <div class="d-flex gap-2 flex-column flex-md-row">
+                <select name="tipo_envio_override" class="form-select ux-select flex-grow-1" onchange="this.form.submit()">
+                    <option value="modo_libre" {% if tipo_envio_seleccionado == 'modo_libre' or tipo_envio_seleccionado == none or tipo_envio_seleccionado == '' %}selected{% endif %}>
+                        Empaque Dinámico / Modo Libre (Recomendado)
+                    </option>
+                    <!-- Aquí puedes agregar tus otras opciones del backend -->
+                </select>
+                <noscript><button type="submit" class="btn btn-primary px-4 rounded-3">Aplicar</button></noscript>
+            </div>
+        </form>
+    </section>
+
+    <!-- Alerta Informativa -->
+    {% if tipo_envio_seleccionado == 'modo_libre' or tipo_envio_seleccionado == none or tipo_envio_seleccionado == '' %}
+    <div class="ux-alert alert-warning mb-4">
+        <i class="bi bi-lightbulb-fill fs-3 flex-shrink-0"></i>
+        <div>
+            <strong>Esto es solo una sugerencia.</strong> Al elegir <u>Modo Libre</u>, podrás escanear libremente y seleccionar las cajas reales durante el proceso.
+        </div>
+    </div>
+    {% else %}
+    <div class="d-flex align-items-center gap-2 mb-3 mt-4">
+        <i class="bi bi-box-seam text-primary fs-5"></i>
+        <h5 class="fw-bold text-dark mb-0">Plan de empaque sugerido:</h5>
+    </div>
+    {% endif %}
+
+    <!-- Grid de Cajas/Pallets -->
+    <div class="row g-3 mb-5 {% if tipo_envio_seleccionado == 'modo_libre' or tipo_envio_seleccionado == none or tipo_envio_seleccionado == '' %}opacity-75{% endif %}">
+        {% for bulto in plan %}
+        <div class="col-12 col-md-6 col-lg-6">
+            <article class="plan-box {% if tipo_envio_recomendado == 'pallet_solo' %}border-pallet{% elif tipo_envio_recomendado == 'cajas_pallet' %}border-mixto{% else %}border-cajas{% endif %}">
+                
+                <header class="box-header">
+                    <span class="box-title">
+                        {% if tipo_envio_recomendado == 'pallet_solo' %}
+                            <i class="bi bi-truck-flatbed text-success"></i> PALLET #{{ loop.index }}
+                        {% else %}
+                            <i class="bi bi-box-seam text-primary"></i> Caja #{{ loop.index }}
+                        {% endif %}
+                    </span>
+                    <span class="badge bg-slate text-dark fw-bold">{{ bulto.piezas|length }} pzs</span>
+                </header>
+
+                <div class="box-body">
+                    <div class="box-meta mb-3">
+                        <span class="meta-label">
+                            {% if tipo_envio_recomendado == 'pallet_solo' %}Base de Carga{% else %}Caja sugerida{% endif %}
+                        </span>
+                        <strong class="text-dark d-block">{{ bulto.caja.nombre_caja if bulto.caja.nombre_caja else bulto.caja.nombre }}</strong>
+                        <span class="meta-dim">{{ bulto.caja.largo }} x {{ bulto.caja.ancho }} x {{ bulto.caja.alto }} cm</span>
+                    </div>
+
+                    <h6 class="products-title">Contenido Asignado</h6>
+                    <ul class="products-list">
+                        {% set conteo_vista = {} %}
+                        {% for p in bulto.piezas %}
+                            {% if p.sku in conteo_vista %}
+                                {% set _ = conteo_vista[p.sku].update({'cant': conteo_vista[p.sku].cant + 1}) %}
+                            {% else %}
+                                {% set _ = conteo_vista.update({p.sku: {'nombre': p.nombre, 'cant': 1}}) %}
+                            {% endif %}
+                        {% endfor %}
+
+                        {% for sku, info in conteo_vista.items() %}
+                        <li>
+                            <div class="product-info">
+                                <span class="product-name">{{ info.nombre }}</span>
+                                <span class="product-sku">SKU: {{ sku }}</span>
+                            </div>
+                            <span class="product-qty">x{{ info.cant }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <footer class="box-footer">
+                    {% set peso_final = bulto.peso_piezas + bulto.caja.peso_vacia|float %}
+                    <span class="text-muted small">Peso Estimado:</span>
+                    <strong class="{% if peso_final > 24.5 and tipo_envio_recomendado != 'pallet_solo' %}text-danger{% else %}text-dark{% endif %}">
+                        {{ "%.2f"|format(peso_final) }} kg
+                    </strong>
+                </footer>
+            </article>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Botones Finales -->
+    <form method="POST" id="formIniciarSurtido">
+        <input type="hidden" name="orden_surtido" value="{{ orden_surtido }}">
+        <input type="hidden" name="tipo_envio_override" value="{% if tipo_envio_seleccionado == 'modo_libre' or tipo_envio_seleccionado == none or tipo_envio_seleccionado == '' %}modo_libre{% else %}{{ tipo_envio_seleccionado }}{% endif %}">
+
+        <button type="submit" class="btn-main-action mb-3" id="btnIniciar">
+            <i class="bi bi-play-circle-fill"></i>
+            <span>Confirmar e Iniciar Surtido</span>
+        </button>
+        
+        <div class="text-center pb-5">
+            <a href="{{ url_for('operador_pedidos.operador_ver_pedidos') }}" class="btn-cancel">
+                Regresar al menú principal
+            </a>
+        </div>
+    </form>
+
+</main>
+
+<script src="{{ url_for('static', filename='js/operadores/configurar_cajas.js') }}"></script>
+<script src="{{ url_for('static', filename='js/renovacion_token.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Validación de Peso - Estación de Báscula</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/operadores/validacion_masterbox.css') }}">
+</head>
+<body class="bg-light">
+
+<div class="container my-5">
+    <!-- Header: Cronómetro -->
+    <div class="row justify-content-center mb-3">
+        <div class="col-md-8 col-lg-8">
+            <div class="card shadow-sm stat-box" style="background-color: #f8f9fa;">
+                <div class="card-body py-3 px-4 d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-stopwatch-fill fs-4 text-primary me-2"></i>
+                        <span class="fw-bold text-secondary text-uppercase" style="font-size: 0.9rem;">Tiempo en curso</span>
+                    </div>
+                    <div class="bg-white px-4 py-2 shadow-sm border border-primary-subtle" style="border-radius: 8px;">
+                        <span id="cronometro" class="fw-bolder fs-4 text-primary font-monospace">Protegido</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Título principal -->
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-8 text-center">
+            <i class="bi bi-scale text-primary display-4"></i>
+            <h2 class="fw-bold text-primary mt-2">Estación de Pesaje</h2>
+            <p class="text-muted">Orden de Trabajo: <strong>#{{ order_id }}</strong></p>
+        </div>
+    </div>
+
+    <!-- Alertas globales -->
+    {% if exito %}
+    <div class="row justify-content-center mb-4 animate-fade-in">
+        <div class="col-md-10">
+            <div class="alert alert-success border-0 shadow-sm d-flex align-items-center py-3" style="border-radius: 12px;">
+                <i class="bi bi-check-circle-fill fs-3 me-3"></i>
+                <div>
+                    <h5 class="alert-heading fw-bold mb-0">¡Operación Exitosa!</h5>
+                    <p class="mb-0">{{ exito }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="row justify-content-center mb-4 animate-fade-in">
+        <div class="col-md-10">
+            <div class="alert alert-danger border-start border-4 border-danger shadow-sm d-flex align-items-center py-3" style="border-radius: 12px;">
+                <i class="bi bi-exclamation-triangle-fill fs-3 me-3 text-danger"></i>
+                <div>
+                    <h5 class="alert-heading fw-bold mb-0">Atención</h5>
+                    <p class="mb-0">{{ error }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Contenido Principal -->
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8">
+            <div class="card shadow-custom mb-4">
+                <div class="card-header bg-primary text-white py-3" style="border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                    <h4 class="mb-0 fs-5 fw-bold"><i class="bi bi-boxes me-2"></i>Validación Masiva de Pesos</h4>
+                </div> 
+                <div class="card-body p-3 p-md-4 bg-white">
+
+                    {% if cajas and cajas|length > 0 %}
+                    <form method="POST" action="{{ url_for('operador.validar_master_box_html') }}">
+                        <input type="hidden" name="order_id" value="{{ order_id }}">
+
+                        <!-- Encabezados (Solo Escritorio) -->
+                        <div class="row d-none d-md-flex fw-bold text-muted text-uppercase small pb-2 border-bottom mb-3 px-3">
+                            <div class="col-md-3">Unidad</div>
+                            <div class="col-md-2 text-center">Tipo</div>
+                            <div class="col-md-3 text-center">Peso Teórico</div>
+                            <div class="col-md-4 text-center">Peso Real (kg)</div>
+                        </div>
+
+                        <!-- Lista Responsiva (Tarjetas en móvil / Filas en escritorio) -->
+                        <div class="d-flex flex-column gap-3 mb-4">
+                            {% for caja in cajas %}
+                            <div class="card shadow-sm border-light bg-light">
+                                <div class="card-body p-3 p-md-2">
+                                    <div class="row align-items-center">
+                                        
+                                        <!-- Unidad -->
+                                        <div class="col-12 col-md-3 mb-2 mb-md-0 d-flex justify-content-between align-items-center">
+                                            <span class="d-md-none fw-bold text-muted small text-uppercase">Unidad</span>
+                                            <div>
+                                                <span class="fw-bolder text-dark fs-5">#{{ caja.numero_caja }}</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Tipo -->
+                                        <div class="col-12 col-md-2 mb-2 mb-md-0 d-flex justify-content-between align-items-center justify-content-md-center">
+                                            <span class="d-md-none fw-bold text-muted small text-uppercase">Tipo</span>
+                                            <span class="badge {% if caja.es_pallet == 1 %}bg-success{% else %}bg-primary{% endif %} px-3 py-2 rounded-pill shadow-sm">
+                                                {% if caja.es_pallet == 1 %}
+                                                    <i class="bi bi-pallet me-1"></i>Pallet
+                                                {% else %}
+                                                    <i class="bi bi-box-seam me-1"></i>Caja
+                                                {% endif %}
+                                            </span>
+                                        </div>
+
+                                        <!-- Peso Teórico -->
+                                        <div class="col-12 col-md-3 mb-3 mb-md-0 d-flex justify-content-between align-items-center justify-content-md-center">
+                                            <span class="d-md-none fw-bold text-muted small text-uppercase">Teórico</span>
+                                            <span class="fw-bold text-dark fs-6">{{ "%.2f"|format(caja.peso_esperado|float) }} kg</span>
+                                        </div>
+
+                                        <!-- Peso Real -->
+                                        <div class="col-12 col-md-4 mt-1 mt-md-0">
+                                            <input type="hidden" name="id_pedido_caja[]" value="{{ caja.id }}">
+                                            <div class="input-group input-group-lg bg-white shadow-sm border border-secondary-subtle" style="border-radius: 8px;">
+                                                <span class="input-group-text border-0 text-muted" style="background: transparent;"><i class="bi bi-speedometer2"></i></span>
+                                                <input type="number"
+                                                       step="0.001"
+                                                       name="peso_real[]"
+                                                       class="form-control border-0 fw-bold font-monospace text-center"
+                                                       placeholder="0.000"
+                                                       {% if loop.first %}autofocus{% endif %}
+                                                       required>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 btn-lg fw-bold py-3 shadow-sm" style="border-radius: 8px;">
+                            <i class="bi bi-check-all me-2 fs-4 align-middle"></i><span class="align-middle">Validar Todos los Pesos</span>
+                        </button>
+                    </form>
+
+                    {% else %}
+                    <!-- Estado completado -->
+                    <div class="text-center py-4">
+                        <div class="alert alert-info border-0 py-4 shadow-sm mb-4" style="border-radius: 12px;">
+                            <i class="bi bi-patch-check-fill display-4 text-primary mb-3 d-block"></i>
+                            <h4 class="fw-bold mb-2">Pesaje Completado</h4>
+                            <p class="text-muted mb-0">Todas las unidades registradas han sido validadas. Es necesario subir las evidencias finales para concluir.</p>
+                        </div>
+
+                        <div class="d-grid gap-3 col-md-10 mx-auto">
+                            <a href="{{ url_for('operador.subir_evidencia_despues', order_id=order_id) }}" class="btn btn-warning btn-lg fw-bold py-3 shadow-sm" style="border-radius: 8px;">
+                                <i class="bi bi-camera-fill me-2"></i> Subir Evidencias Posteriores
+                            </a>
+                            <a href="{{ url_for('operador_etiquetas.reimprimir_etiquetas_externo', order_id=order_id) }}" class="btn btn-outline-primary btn-lg fw-bold py-3 rounded-pill shadow-sm" title="Imprimir etiquetas de todas las cajas" onclick="window.open(this.href, 'EtiquetasPDF', 'width=850,height=700,toolbar=no,menubar=no,scrollbars=yes'); return false;">
+                                <i class="bi bi-tags-fill me-2"></i> Imprimir Etiquetas Externas
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Inactividad -->
+    <div class="modal fade" id="modalInactividad" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-warning border-2 shadow-lg" style="border-radius: 12px;">
+                <div class="modal-header bg-warning text-dark" style="border-top-left-radius: 10px; border-top-right-radius: 10px;">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-clock-history me-2"></i>Sistema Pausado</h5>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <i class="bi bi-hourglass-split display-1 text-warning mb-3"></i>
+                    <h4 class="fw-bold">Se detectó inactividad</h4>
+                    <p class="text-muted mb-0">El reloj de este pedido se ha detenido automáticamente para proteger tus métricas durante esta espera.</p>
+                </div>
+                <div class="modal-footer justify-content-center border-0 pb-4">
+                    <button type="button" class="btn btn-warning btn-lg fw-bold px-5" onclick="window.reanudarReloj()" style="border-radius: 8px;">
+                        <i class="bi bi-play-circle-fill me-2"></i>REANUDAR PROCESO
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    window.CronometroConfig = {
+        orderId: "{{ order_id | default('') }}",
+        statusPedido: "{{ status_pedido | default('') }}",
+        surtidoFinalizado: "{{ surtido_finalizado | default('False') }}" === "True",
+        startedAt: "{{ started_at | default('') }}",
+        elapsedSeconds: parseInt("{{ elapsed_seconds | default('0') }}") || 0,
+        tiempoPerdido: parseInt("{{ tiempo_perdido | default('0') }}") || 0,
+        urlAjustarTiempo: "{{ url_for('operador_pedidos.ajustar_tiempo_reloj') }}",
+        tiempoLimiteMinutos: 5 
+    };
+</script>
+
+<script src="{{ url_for('static', filename='js/cronometro.js') }}"></script>
+<script src="{{ url_for('static', filename='js/guardar_progreso.js') }}"></script>
+<script src="{{ url_for('static', filename='js/renovacion_token.js') }}"></script>
+<script src="{{ url_for('static', filename='js/operadores/validacion_masterbox.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

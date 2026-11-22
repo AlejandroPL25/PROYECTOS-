@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Logística y Envíos | Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    
+    <!-- Google Fonts: Inter para un aspecto moderno y limpio -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- El archivo CSS que actualizamos -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/embarque/logistica_pedidos.css') }}">
+</head>
+<body class="bg-body-tertiary">
+
+<!-- Navbar con Glassmorphism -->
+<nav class="navbar navbar-dark py-3 navbar-glass sticky-top">
+    <div class="container-fluid px-4 d-flex justify-content-between align-items-center">
+        <!-- Logo/Título -->
+        <span class="navbar-brand fw-bold text-tv-title d-flex align-items-center m-0 brand-animate">
+            <div class="icon-glow-box me-3">
+                <i class="bi bi-truck text-info icon-tv-large"></i>
+            </div>
+            Envíos y Logística
+        </span>
+
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-light small d-none d-xl-block me-2 opacity-75">
+                Administrador: <span class="fw-semibold text-white">{{ current_user.nombre }} {{ current_user.apellido }}</span>
+            </span>
+            
+            <!-- Grupo de botones con hover scale -->
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('embarque.envios_locales') }}" class="btn btn-outline-light rounded-pill fw-bold btn-tv btn-sm d-flex align-items-center btn-nav-hover">
+                    <i class="bi bi-truck me-md-2"></i> <span class="d-none d-md-inline">Locales</span>
+                </a>
+                
+                <a href="{{ url_for('embarque.envios_paqueterias') }}" class="btn btn-outline-info rounded-pill fw-bold btn-tv btn-sm d-flex align-items-center btn-nav-hover">
+                    <i class="bi bi-box-seam me-md-2"></i> <span class="d-none d-md-inline">Paqueterías</span>
+                </a>
+
+                <a href="{{ url_for('logout') }}" class="btn btn-danger rounded-pill fw-bold btn-tv btn-sm d-flex align-items-center btn-nav-hover shadow-sm">
+                    <i class="bi bi-box-arrow-right me-md-2"></i> <span class="d-none d-md-inline">Salir</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid" style="padding: 2vh 2vw;">
+    <div class="card card-dashboard">
+        
+        <div class="card-header bg-white border-0 d-flex flex-wrap justify-content-between align-items-center gap-3" style="min-height: 12vh; padding: 2vh 3vw;">
+            <div class="header-text-animate">
+                <h2 class="fw-bold mb-1 text-dark text-tv-title">Pedidos Listos para Envío</h2>
+                <p class="text-muted mb-0 text-tv-subtitle">Ordenados por Código Postal y Fecha</p>
+            </div>
+            
+            <div id="controlesMasivos" class="d-none animate-fade-in">
+                <button class="btn btn-primary shadow rounded-pill fw-bold px-4 btn-pulse-primary" id="btnAsignarMasivo" data-bs-toggle="modal" data-bs-target="#modalAccion">
+                    <i class="bi bi-truck me-2"></i>Asignar Seleccionados (<span id="cuentaSeleccionados">0</span>)
+                </button>
+            </div>
+            
+            <div class="flex-grow-1" style="max-width: 400px;">
+                <div class="input-group search-group shadow-sm rounded-pill overflow-hidden transition-all">
+                    <span class="input-group-text bg-white border-0 text-muted ps-4">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" id="buscadorPedidos" class="form-control border-0 bg-white py-2 shadow-none" placeholder="Buscar por orden, cliente o ciudad...">
+                </div>
+            </div>
+        </div>
+        
+        <!-- CORRECCIÓN DE PAGINACIÓN: d-flex flex-column overflow-hidden asegura que no se corte -->
+        <div class="card-body p-0 d-flex flex-column overflow-hidden bg-white">
+            <div class="scroll-container px-3 pb-3 flex-grow-1" id="tvScrollContainer">
+                <table class="table table-custom mb-0 w-100" id="tablaPedidos">
+                    <thead class="sticky-top bg-white shadow-sm" style="z-index: 10;">
+                        <tr>
+                            <th class="text-center" style="width: 50px;">
+                                <input type="checkbox" class="form-check-input check-scale shadow-sm" id="checkAll">
+                            </th>
+                            <th>Destino (Ciudad, Estado)</th>
+                            <th>Orden</th>
+                            <th>Factura</th>
+                            <th>Volumen</th>
+                            <th>Cliente</th>
+                            <th>Terminado el</th>
+                            <th class="text-center">Asignar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyPedidos">
+                        <!-- Se llena con JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Controles de Paginación Mejorados -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center px-4 py-3 bg-light border-top" id="paginacionPedidos">
+                <span class="text-muted fw-medium small d-flex align-items-center gap-2" id="paginacionInfo">
+                    <i class="bi bi-bar-chart-fill text-primary opacity-50"></i>
+                    Mostrando 0 de 0 pedidos
+                </span>
+                <nav aria-label="Paginación de pedidos">
+                    <ul class="pagination pagination-sm mb-0 shadow-sm rounded-pill custom-pagination" id="paginacionControles">
+                        <!-- Generado por JS -->
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ACCION MEJORADO -->
+<div class="modal fade" id="modalAccion" tabindex="-1" aria-labelledby="modalAccionLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-animate">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+      <div class="modal-header bg-light border-bottom-0 p-4 pb-3">
+        <h5 class="modal-title fw-bold text-dark d-flex align-items-center" id="modalAccionLabel">
+            <div class="bg-primary bg-opacity-10 text-primary p-2 rounded-circle me-3 d-flex align-items-center justify-content-center">
+                <i class="bi bi-box-seam fs-4"></i>
+            </div>
+            Asignar Paquetería
+        </h5>
+        <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      
+      <div class="modal-body px-4 pt-0">
+        <div class="mb-4 p-3 bg-white border border-primary border-opacity-10 rounded-3 shadow-sm tag-container">
+            <label class="form-label fw-bold text-primary small text-uppercase mb-2 letter-spacing-1">
+                <i class="bi bi-list-check me-1"></i> Asignando Paquetería a:
+            </label>
+            <div id="lblOrdenesAsignar" class="d-flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="alert alert-info border-info border-opacity-25 shadow-sm mb-4 rounded-3 d-flex align-items-start p-3 alert-hover">
+            <i class="bi bi-stars text-info fs-3 me-3 mt-1 float-animation"></i>
+            <div>
+                <strong class="text-dark d-block mb-1">Recomendación del Sistema</strong>
+                <p class="mb-0 small text-dark opacity-75" id="textoRecomendacion">Calculando la mejor ruta de envío...</p>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label for="selectPaqueteria" class="form-label fw-bold text-secondary small text-uppercase letter-spacing-1">Opciones de Envío</label>
+            <select class="form-select form-select-lg shadow-sm rounded-3 border-secondary border-opacity-25 select-animate" id="selectPaqueteria">
+                <option value="" selected disabled>Seleccione una paquetería...</option>
+                <option value="almex">ALMEX</option>
+                <option value="estafeta">Estafeta</option>
+                <option value="local">Ruta Local (Chofer Interno)</option>
+                <option value="otro">Otra Paquetería / Guía Manual</option>
+            </select>
+        </div>
+
+        <!-- ZONA DE RUTA LOCAL -->
+        <div class="mb-3 d-none bg-light p-4 rounded-4 border border-secondary border-opacity-10 shadow-inner form-slide-down" id="divOpcionesLocales">
+            <h6 class="fw-bold text-dark mb-4 d-flex align-items-center">
+                <i class="bi bi-truck text-primary fs-5 me-2"></i> Detalles de Ruta Local
+            </h6>
+            
+            <div id="contenedorUnidadesLocales">
+                <div class="unidad-local-block bg-white p-4 rounded-3 border border-primary border-opacity-25 mb-3 position-relative shadow-sm transition-all hover-lift">
+                    <h6 class="fw-bold text-primary mb-3 unidad-title border-bottom pb-2"><i class="bi bi-truck me-2"></i>Unidad 1</h6>
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-secondary small text-uppercase">Chofer Titular *</label>
+                            <select class="form-select shadow-sm border-primary border-opacity-25 select-chofer">
+                                <option value="" selected disabled>Cargando operadores...</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-secondary small text-uppercase">Unidad *</label>
+                            <select class="form-select shadow-sm border-primary border-opacity-25 select-unidad">
+                                <option value="" selected disabled>Seleccione la unidad...</option>
+                                <option value="super_duty">Super Duty</option>
+                                <option value="nissan_np300">Nissan NP300</option>
+                                <option value="march_operaciones">March Operaciones</option>
+                                <option value="march_administracion">March Administración</option>
+                                <option value="camion_internacional">Camión Internacional</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-12"><span class="small fw-bold text-muted bg-light px-2 rounded">Personal de Apoyo (Opcional)</span></div>
+                        <div class="col-md-4">
+                            <select class="form-select form-select-sm shadow-sm border-0 bg-light select-aux1"><option value="" selected>Ninguno</option></select>
+                        </div>
+                        <div class="col-md-4">
+                            <select class="form-select form-select-sm shadow-sm border-0 bg-light select-aux2"><option value="" selected>Ninguno</option></select>
+                        </div>
+                        <div class="col-md-4">
+                            <select class="form-select form-select-sm shadow-sm border-0 bg-light select-aux3"><option value="" selected>Ninguno</option></select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" id="btnAgregarUnidad" class="btn w-100 d-flex flex-column align-items-center justify-content-center py-3 mt-3 btn-dashed-add">
+                <i class="bi bi-plus-circle fs-4 mb-1 text-primary"></i>
+                <span class="fw-bold text-uppercase text-primary small letter-spacing-1">Añadir otro camión a este pedido</span>
+            </button>
+        </div>
+
+        <div class="mb-3 d-none bg-light p-4 rounded-4 border border-secondary border-opacity-10 shadow-inner form-slide-down" id="divOpcionesOtro">
+            <h6 class="fw-bold text-dark mb-4 d-flex align-items-center">
+                <i class="bi bi-box2-fill text-primary fs-5 me-2"></i> Detalles de Otra Paquetería
+            </h6>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold text-secondary small text-uppercase">Paquetería</label>
+                    <input type="text" class="form-control shadow-sm border-primary border-opacity-25 rounded-3" id="inputOtroNombre" placeholder="Ej. FedEx, DHL">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold text-secondary small text-uppercase">Número de Guía</label>
+                    <input type="text" class="form-control shadow-sm border-primary border-opacity-25 rounded-3" id="inputOtroGuia" placeholder="Tracking ID">
+                </div>
+            </div>
+        </div>
+
+      </div>
+      
+      <div class="modal-footer bg-light border-top-0 p-4 pt-3">
+        <button type="button" class="btn btn-light fw-bold text-secondary border shadow-sm btn-hover-scale" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary fw-bold shadow px-4 btn-hover-scale btn-glow" id="btnConfirmarEnvio">
+            <i class="bi bi-check2-circle me-2"></i>Confirmar Envíos
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE CONTENIDO DE EMPAQUE (Versión Compacta) -->
+    <div class="modal fade" id="modalContenidoEmpaque" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-dialog-animate">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+          <div class="modal-header bg-light border-bottom-0 p-4 pb-3">
+            <h5 class="modal-title fw-bold text-dark d-flex align-items-center">
+                <div class="bg-primary bg-opacity-10 text-primary p-2 rounded-circle me-3 d-flex align-items-center justify-content-center">
+                    <i class="bi bi-box-seam fs-4"></i>
+                </div>
+                Contenido de Empaque <span id="empaqueOrdenTitulo" class="text-secondary ms-2 opacity-75"></span>
+            </h5>
+            <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          
+          <!-- Le quitamos el id="contenedorCajasModal" a este div -->
+          <div class="modal-body px-4 py-3 bg-white scroll-smooth" style="max-height: 65vh; overflow-y: auto; overflow-x: hidden;">
+            
+            <!-- NUEVA LEYENDA OCULTA POR DEFECTO -->
+            <div id="leyendaEmpaqueEnProceso" class="alert alert-warning border-warning border-opacity-50 shadow-sm d-none align-items-center p-3 mb-4 rounded-4 form-slide-down">
+                <i class="bi bi-info-circle-fill fs-2 text-warning me-3"></i>
+                <div>
+                    <strong class="d-block text-dark mb-1">Empaque en progreso</strong>
+                    <span class="small text-dark opacity-75">La cantidad de cajas o pallets que se muestran puede estar sujeta a cambios debido a que aún no se termina de empacar este pedido.</span>
+                </div>
+            </div>
+
+            <!-- Aquí es donde el JS inyectará el spinner y las cajas -->
+            <div id="contenedorCajasModal"></div>
+            
+          </div>
+          
+          <div class="modal-footer bg-light border-top-0 p-3">
+            <button type="button" class="btn btn-secondary fw-bold shadow-sm px-4 btn-hover-scale rounded-pill" data-bs-dismiss="modal">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+<!-- Contenedor para Notificaciones Toast Personalizadas -->
+<div id="toastContainer" class="toast-container-custom"></div>
+
+<script>
+    window.API_LOGISTICA_URL = "{{ url_for('embarque.api_logistica_pedidos_data') }}";
+</script>
+
+<script src="{{ url_for('static', filename='js/embarque/logistica_pedidos.js') }}"></script>
+<script src="{{ url_for('static', filename='js/renovacion_token.js') }}"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

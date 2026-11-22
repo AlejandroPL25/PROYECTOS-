@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Etiqueta - {{ tipo_contenedor }} {{ numero_caja }}</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            color: #000;
+            background-color: #fff;
+            margin: 0;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #000;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .company-name {
+            font-size: 14px;
+            font-weight: bold;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .doc-title {
+            font-size: 14px;
+            color: #444;
+            margin: 4px 0 0 0;
+            text-transform: uppercase;
+        }
+        .contenedor {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            margin-top: 4px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .columna {
+            display: table-cell;
+            text-align: center;
+            vertical-align: middle;
+            font-size: 13px;
+        }
+
+        /* 🔹 Unificamos todos los textos grandes y en negrita */
+        .codigo-text {
+            font-size: 20px;
+            font-weight: 900;
+            color: #000 !important;
+            margin-top: 4px;
+            letter-spacing: 1px;   /* menos espaciado */
+        }
+
+        .total-piezas {
+             font-size: 24px; 
+            font-weight: 900;
+            color: #000 !important;
+            margin-top: 10px;
+        }
+
+        /* 🆕 Aviso de cajas hijas */
+        .aviso-hijas {
+            margin-top: 20px;
+            padding: 20px;
+            border: 2px dashed #000;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            line-height: 1.6;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        /* 🆕 Tabla de productos */
+        .tabla-productos {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            table-layout: fixed;
+            page-break-inside: auto;
+        }
+
+        /* Repetir encabezado en cada página del PDF */
+        .tabla-productos thead {
+            display: table-header-group;
+        }
+        .tabla-productos tbody {
+            display: table-row-group;
+        }
+
+        /* Evitar que wkhtmltopdf corte una fila a la mitad en el salto de página */
+        .tabla-productos tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
+            page-break-after: auto;
+        }
+        .tabla-productos td,
+        .tabla-productos th {
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .tabla-productos th {
+            background-color: #000;
+            color: #fff;
+            padding: 10px;
+            font-size: 18px;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .tabla-productos td {
+            padding: 10px;
+            font-size: 18px;
+            line-height: 1.3;
+            border-bottom: 1px solid #ccc;
+            text-align: center;
+            word-wrap: break-word;
+        }
+
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 14px;
+            color: #000;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .fecha-generacion {
+             font-size: 18px;
+             color: #555;
+             margin-top: 5px;
+         }
+        .leyendafooter {
+            font-size: 18px;
+            color: #555;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="label-card">
+        <div class="header">
+            <h1 class="company-name">Revko Technology S.A. de C.V.</h1>
+            <div class="doc-title">
+                <div class="contenedor">
+                    <div class="columna">
+                        <div class="codigo-text">{{ codigo_logistico }}</div>
+                    </div>
+                    <div class="columna">
+                        <div class="codigo-text">{{ tipo_contenedor }}:</div>
+                        {% if modo_libre == 1 %}
+                            <div class="codigo-text">#{{ numero_caja }}</div>
+                        {% else %}
+                            <div class="codigo-text">{{ numero_caja }}/{{ total_cajas }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="contenedor">
+            <div class="columna">
+                {{ grupo_almacen }}
+                <br><br>                
+                Orden de Surtido
+                <br>
+                {{ orden_surtido }}
+                <br><br>
+
+                Empacado
+                <br>
+                {{ operador }}
+            </div>
+            <div class="columna">
+                Cliente 
+                <br>
+                {{ cliente }}
+                <br><br>
+                Destino
+                <br>
+                {{ direccion_envio }}
+ 
+            </div>
+        </div> 
+
+        {% if total_hijas and total_hijas > 0 %}
+        <div class="aviso-hijas">
+            Este {{ tipo_contenedor|lower }} tiene un total de {{ total_hijas }} CAJAS parciales.
+            <br> 
+            El contenido detallado de cada una de ellas se indica en su respectiva hoja de caja.
+        </div>
+        {% endif %}
+
+        <!-- 🆕 TABLA DE SKUs -->
+        <table class="tabla-productos">
+            <colgroup>
+                <col style="width: 22%;">
+                <col style="width: 58%;">
+                <col style="width: 20%;">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Descripción</th>
+                    <th>Piezas</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in registros %}
+                <tr>
+                    <td>{{ r.sku }}</td>
+                    <td>{{ r.descripcion }}</td>
+                    <td>{{ r.piezas }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="footer">
+            <div class="total-piezas">Contenido Piezas: {{ total_piezas }}</div>
+            <div class="fecha-generacion">Fecha de Generación: {{ fecha_generacion }}</div>
+            <br>
+            <div class="leyendafooter">
+                Este documento fue generado automáticamente por el sistema de control de empaque.
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

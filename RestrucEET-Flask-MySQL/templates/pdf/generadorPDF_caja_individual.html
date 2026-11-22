@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Etiqueta - {{ tipo_contenedor }} {{ numero_caja }}</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            color: #000;
+            background-color: #fff;
+            margin: 0;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #000;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .company-name {
+            font-size: 24px;       /* reducido */
+            font-weight: bold;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;   /* menos espaciado */
+        }
+        .doc-title {
+            font-size: 24px;       /* reducido */
+            color: #000;
+            margin: 10px 0 0 0;
+            text-transform: uppercase;
+        }
+        .contenedor {
+            display: table;      
+            width: 100%;         
+            table-layout: fixed; 
+            margin-top: 10px;
+        }
+        .columna {
+            display: table-cell; 
+            text-align: center;
+            vertical-align: middle;
+            font-size: 24px;     
+        }
+
+        .codigo-text {
+            font-size: 36px; /* más grande */
+            font-weight: 900;
+            margin-top: 10px;
+            letter-spacing: 1px;
+        }
+
+        .numero-caja {
+            font-size: 36px; /* más grande */
+            font-weight: 900;
+            margin-top: 5px;
+        }
+        .columna img {
+            font-size: 26px; /* igual altura que codigo-text */
+            width: auto;
+            vertical-align: middle;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .info-table td {
+            padding: 15px 10px;
+            font-size: 20px;
+            border-bottom: 1px dashed #ccc;
+        }
+        .info-table td.label {
+            font-weight: bold;
+            width: 40%;
+            color: #333;
+        }
+        .info-table td.value {
+            font-weight: normal;
+        }
+
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 25px;
+            color: #000;
+        }
+        .leyendafooter {
+            font-size: 18px;
+            color: #555;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="label-card">
+        <div class="header">
+            <h1 class="company-name">Revko Technology S.A. de C.V.</h1>
+            <div class="doc-title">
+                <div class="contenedor">
+                    <div class="columna">
+                        {% if logo_base64 %}
+                        <img src="data:image/png;base64,{{ logo_base64 }}" alt="Logo">
+                        {% else %}
+                            <div class="codigo-text">Logo no hallado</div>
+                        {% endif %}
+                    </div>
+                    <div class="columna">
+                        <div class="codigo-text">{{ codigo_logistico }}</div>
+                        
+                    </div>
+                    <div class="columna">
+                        <div class="codigo-text">{{ tipo_contenedor }}:</div>
+                        {% if modo_libre == 1 %}
+                            <div class="codigo-text">#{{ numero_caja }}</div>
+                        {% else %}
+                            <div class="codigo-text">{{ numero_caja }}/{{ total_cajas }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="contenedor">
+            <div class="columna">
+                {{ grupo_almacen }}
+                <br><br>                
+                Orden de Surtido
+                <br>
+                {{ orden_surtido }}
+                <br><br>
+                Empacado
+                <br>
+                {{ operador }}
+            </div>
+            <div class="columna">
+                Cliente 
+                <br>
+                {{ cliente }}
+                <br><br>
+                Destino
+                <br>
+                {{ direccion_envio }}
+
+            </div>
+        </div> 
+
+        <div class="footer">
+            <div class="total-piezas">Contenido Piezas: {{ total_piezas }}</div>
+            <div class="fecha-generacion">Fecha de Generación: {{ fecha_generacion }}</div>
+            <br>
+            <div class="leyendafooter">
+                Este documento fue generado automáticamente por el sistema de control de empaque.
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

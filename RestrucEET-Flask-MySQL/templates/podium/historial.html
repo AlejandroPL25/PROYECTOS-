@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial de Puntuaciones</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/podium/historial.css') }}">
+</head>
+<body class="bg-light-custom text-dark min-vh-100 py-5">
+
+    <div class="container container-custom">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="fw-bold tracking-wide text-uppercase text-dark mb-0">Historial de Puntos</h1>
+            <div class="d-flex gap-3 align-items-center">
+                <button id="theme-toggle" class="btn btn-white text-secondary rounded-circle shadow-sm border btn-hover-scale d-flex align-items-center justify-content-center" style="width: 45px; height: 45px; padding: 0;">
+                    <i class="bi bi-moon-fill fs-5" id="theme-icon"></i>
+                </button>
+    
+                <a href="{{ url_for('operador_podium.ver_podium') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                    <i class="bi bi-trophy me-1"></i> Ver Podio Actual
+                </a>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 p-3">
+                    <label for="periodSelect" class="form-label fw-bold text-muted mb-2">Selecciona la Quincena:</label>
+                    <select id="periodSelect" class="form-select form-select-lg border-light shadow-none bg-light">
+                        <option value="">-- Selecciona --</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div class="table-responsive shadow rounded-4 custom-table-container bg-white">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr class="text-muted text-uppercase fs-7 border-bottom">
+                                <th scope="col" class="ps-4" style="width: 10%">#</th>
+                                <th scope="col" style="width: 45%">Operador</th>
+                                <th scope="col" class="text-center" style="width: 25%">Puntaje del Periodo</th>
+                                <th scope="col" class="text-end pe-4" style="width: 20%">Puntaje Acumulado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-rows">
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">Cargando historial...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/podium/historial.js') }}"></script> 
+</body>
+</html>

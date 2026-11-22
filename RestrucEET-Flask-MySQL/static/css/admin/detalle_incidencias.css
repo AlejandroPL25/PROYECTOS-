@@ -1,0 +1,96 @@
+/* FONDO Y TIPOGRAFÍA GENERAL */
+body { 
+    background-color: #f4f6f9; 
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* MINI-HERO Y CONTENEDOR FLOTANTE */
+.mini-hero {
+    background: linear-gradient(135deg, #212529 0%, #343a40 100%); /* Fondo oscuro para advertencias */
+    border-bottom-left-radius: 1.5rem;
+    border-bottom-right-radius: 1.5rem;
+}
+
+.floating-container {
+    margin-top: -3.5rem;
+    position: relative;
+    z-index: 2;
+}
+
+/* UTILIDADES Y EFECTOS */
+.letter-spacing-1 { letter-spacing: 1px; }
+
+@media (min-width: 768px) {
+    .border-end-md { border-right: 1px solid #dee2e6; }
+}
+
+/* TARJETAS DE INCIDENCIA */
+.card-incidencia {
+    position: relative;
+    border-left: 6px solid #6c757d !important; /* Gris por defecto */
+    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s ease;
+}
+
+.card-incidencia:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.08) !important;
+}
+
+/* 
+   SISTEMA ROBUSTO DE COLORES PARA TIPOS DE INCIDENCIA
+*/
+.badge-tipo {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    border: 1px solid transparent;
+}
+
+/* Usamos selectores de atributo (data-tipo) para evitar problemas con los espacios */
+[data-tipo="Lectura fallida"] { background: #fff3cd; color: #856404; border-color: #ffeeba; }
+[data-tipo="Serie duplicada"] { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+[data-tipo="QR no compatible"] { background: #e2e3ff; color: #383d99; border-color: #d0d2ff; }
+[data-tipo="Producto dañado"] { background: #ffdfba; color: #995c00; border-color: #ffcba4; }
+[data-tipo="Sin código"] { background: #e2e3e5; color: #383d41; border-color: #d6d8db; }
+[data-tipo="Faltante"] { background: #ffe5e5; color: #b30000; border-color: #ffcccc; }
+[data-tipo="Producto incorrecto"] { background: #e2e3ff; color: #383d99; border-color: #d0d2ff; }
+[data-tipo="Error de inventario"] { background: #d1ecf1; color: #0c5460; border-color: #bee5eb; }
+[data-tipo="Cancelación cliente"] { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+[data-tipo="Otro"] { background: #e2e3e5; color: #383d41; border-color: #d6d8db; }
+
+/* Asignar color a la línea izquierda de la tarjeta según su tipo */
+.card-incidencia:has([data-tipo="Faltante"]), 
+.card-incidencia:has([data-tipo="Cancelación cliente"]),
+.card-incidencia:has([data-tipo="Serie duplicada"]) {
+    border-left-color: #dc3545 !important; /* Rojo Crítico */
+}
+
+.card-incidencia:has([data-tipo="Producto dañado"]),
+.card-incidencia:has([data-tipo="Lectura fallida"]) {
+    border-left-color: #ffc107 !important; /* Amarillo Advertencia */
+}
+
+.card-incidencia:has([data-tipo="Producto incorrecto"]),
+.card-incidencia:has([data-tipo="QR no compatible"]),
+.card-incidencia:has([data-tipo="Error de inventario"]) {
+    border-left-color: #0d6efd !important; /* Azul Sistema/Inventario */
+}
+
+/* 
+   ANIMACIONES EN CASCADA (CSS PURO SIN JS)
+*/
+.animate-ui {
+    opacity: 0; 
+    transform: translateY(20px);
+    /* La animación se lanza automáticamente al cargar */
+    animation: slideUpFade 0.7s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+    /* Calcula el retraso leyendo la variable que inyectaste en el HTML */
+    animation-delay: calc(var(--anim-order, 0) * 0.15s);
+}
+
+@keyframes slideUpFade {
+    to { 
+        opacity: 1; 
+        transform: translateY(0); 
+    }
+}

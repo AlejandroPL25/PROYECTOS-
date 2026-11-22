@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Seguimiento de Pedido | RestrucEET</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0055A5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/embarque/tracking_pedido.css') }}">
+</head>
+<body>
+
+<nav class="navbar navbar-dark shadow-sm" style="background: linear-gradient(90deg, #1a2a6c, #112b3c);">
+    <div class="container px-4 py-2">
+        <span class="navbar-brand fw-bold fs-4 d-flex align-items-center m-0">
+            <i class="bi bi-geo-alt-fill me-2 text-info"></i> 
+            Rastreo de Embarques
+        </span>
+    </div>
+</nav>
+
+<div class="container py-5 px-3">
+    
+    <!-- SECCIÓN DE BÚSQUEDA -->
+    <div id="section-search" class="row justify-content-center my-5">
+        <div class="col-md-6 col-lg-5 text-center">
+            <img src="{{ url_for('static', filename='imagenes/logo.png') }}" alt="Logo" height="55" class="mb-4">
+            <h3 class="fw-bold text-dark mb-2">Seguimiento de Órdenes</h3>
+            <p class="text-secondary small mb-4">Ingresa el número de orden de surtido, factura o guía para conocer su estado actual.</p>
+            
+            <form id="searchForm" novalidate>
+                <div class="input-group search-input-group mb-3">
+                    <span class="input-group-text bg-transparent border-0 text-muted ps-3"><i class="bi bi-search fs-5"></i></span>
+                    <input type="text" class="form-control" id="orden_surtido" placeholder="Ej. 159728" required autocomplete="off">
+                    <button class="btn btn-primary rounded-3 px-4 fw-bold" style="background-color: #0055A5; border: none;" type="submit" id="btnBuscar">
+                        <span id="btnText">Buscar</span>
+                        <div id="btnSpinner" class="spinner-border spinner-border-sm text-light ms-2 d-none" role="status"></div>
+                    </button>
+                </div>
+            </form>
+            <div id="searchError" class="text-danger small d-none mt-2 fw-semibold"><i class="bi bi-exclamation-circle-fill me-1"></i> No se encontró ninguna orden con ese número.</div>
+        </div>
+    </div>
+
+    <!-- SECCIÓN LISTA DE GUÍAS (cuando hay varias asociadas a la orden/factura) -->
+    <div id="section-guia-list" class="row justify-content-center d-none fade-in-up">
+        <div class="col-md-6 col-lg-5">
+            <div class="card tracking-card p-4">
+                <h5 class="fw-bold text-dark mb-2">
+                    <i class="bi bi-list-check me-2 text-primary"></i>Selecciona una guía
+                </h5>
+                <p class="text-secondary small mb-3">
+                    Esta orden tiene varias guías asociadas. Elige la que deseas rastrear:
+                </p>
+                <div id="guiaListContainer" class="list-group"></div>
+                <button class="btn btn-outline-secondary rounded-pill px-4 fw-bold mt-4" onclick="regresarBusqueda()">
+                    <i class="bi bi-arrow-left me-2"></i>Volver a buscar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECCIÓN DE RASTREO (STEPPER) -->
+    <div id="section-tracking" class="row justify-content-center d-none fade-in-up">
+        <div class="col-lg-10">
+            <div class="card tracking-card p-4 p-md-5">
+                
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom pb-4 mb-5">
+                    <div>
+                        <!-- Agrupamos los badges para que se acomoden solos en celular -->
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-2 fw-bold font-monospace m-0" id="lbl-os">ORDEN #159728</span>
+                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2 fw-bold font-monospace m-0" id="lbl-paqueteria" hidden>
+                                <i class="bi bi-box-seam me-1"></i> <span id="text-paqueteria">Cargando...</span>
+                            </span>
+                        </div>
+                        
+                        <h2 class="fw-bold text-dark mb-1" id="lbl-cliente">Nombre del Cliente</h2>
+                        <p class="text-muted mb-0 small"><i class="bi bi-geo-alt me-1 text-danger"></i> Destino: <span id="lbl-destino" class="fw-semibold">Guadalajara, Jalisco</span></p>
+                    </div>
+                    <div class="text-md-end mt-3 mt-md-0">
+                        <p class="text-muted small mb-1">Fecha Promesa de Envío</p>
+                        <h4 class="fw-bold text-primary mb-0" id="lbl-fecha-entrega">29 / May / 2026</h4>
+                    </div>
+                </div>
+
+                <!-- ELIMINAMOS EL overflow-x-auto Y EL min-width: 750px -->
+                <div class="position-relative my-4">
+                    <div class="stepper-tracking">
+                        <div class="stepper-progress-bar" id="progressBar"></div>
+                        
+                        <div class="step-item" id="step-1">
+                            <div class="step-icon"><i class="bi bi-clipboard2-check-fill"></i></div>
+                            <div class="step-title">Surtiendo</div>
+                        </div>
+                        <div class="step-item" id="step-2">
+                            <div class="step-icon"><i class="bi bi-box-seam"></i></div>
+                            <div class="step-title">Surtido</div>
+                        </div>
+                        <div class="step-item" id="step-3">
+                            <div class="step-icon"><i class="bi bi-briefcase-fill"></i></div>
+                            <div class="step-title">Empacando</div>
+                        </div>
+                        <div class="step-item" id="step-4">
+                            <div class="step-icon"><i class="bi bi-check-square-fill"></i></div>
+                            <div class="step-title">Empacado</div>
+                        </div>
+                        <div class="step-item" id="step-5">
+                            <div class="step-icon"><i class="bi bi-truck"></i></div>
+                            <div class="step-title">En camino</div>
+                        </div>
+                        <div class="step-item" id="step-6">
+                            <div class="step-icon"><i class="bi bi-geo-alt-fill"></i></div>
+                            <div class="step-title">Entregado</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-light rounded-4 p-4 d-flex align-items-center shadow-sm border border-opacity-10 mt-2">
+                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 text-primary me-4">
+                        <i class="bi bi-info-circle-fill fs-3"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold text-dark mb-1" id="lbl-status-titulo">Cargando estado...</h5>
+                        <p class="text-secondary mb-0 small" id="lbl-status-desc">...</p>
+                    </div>
+                </div>
+
+                <div class="text-center mt-5">
+                    <button class="btn btn-outline-secondary rounded-pill px-4 fw-bold" onclick="regresarBusqueda()">
+                        <i class="bi bi-arrow-clockwise me-2"></i>Rastrear otra orden
+                    </button>
+                </div> 
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Asegúrate de incluir el archivo JS actualizado que envié en el mensaje anterior -->
+<script src="{{ url_for('static', filename='js/embarque/tracking_pedido.js') }}"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

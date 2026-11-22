@@ -1,0 +1,74 @@
+body {
+    background-color: #f8f9fa;
+}
+
+.navbar {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.card {
+    border-radius: 18px;
+    overflow: hidden;
+}
+
+.card-header {
+    border-bottom: 1px solid #f1f3f5;
+}
+
+.chart-container {
+    position: relative;
+    height: 380px;
+    min-height: 300px;
+}
+
+canvas {
+    padding: 10px;
+}
+
+@media (max-width: 768px) {
+
+    .chart-container {
+        height: 300px;
+    }
+
+}
+
+/* Estilos para los botones de selección tipo Radio */
+.btn-check:checked + .btn-outline-primary {
+    background-color: #0d6efd;
+    color: white;
+    box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3);
+    border-color: #0d6efd;
+    }
+
+.report-selector label {
+    transition: all 0.2s ease;
+}
+
+/*
+   ANIMACIONES SUAVES Y RELAJADAS
+*/
+
+@keyframes simpleFade {
+    from { 
+        opacity: 0; 
+    }
+    to { 
+        opacity: 1; 
+    }
+}
+
+.animate-ui {
+    opacity: 0; 
+    will-change: transform, opacity;
+}
+
+/* Efecto flotante interactivo mucho más lento */
+.kpi-card {
+    transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.5s ease; /* Aumentado a 0.5s */
+}
+
+.kpi-card:hover {
+    transform: translateY(-3px); /* Reducido para que no brinque tanto */
+    box-shadow: 0 12px 25px rgba(0,0,0,0.08) !important;
+}

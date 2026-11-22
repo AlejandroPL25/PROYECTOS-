@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Entrega de Pedido</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/choferes/chofer_detalle.css') }}">
+
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0d6efd">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="../../static/imagenes/logo.png">
+</head>
+<body>
+
+<div class="container-fluid py-3" style="max-width: 600px;">
+
+    <div class="mb-3">
+        <a href="/chofer/buscar" class="text-decoration-none text-muted fw-bold">
+            <i class="fas fa-chevron-left"></i> Nueva Búsqueda
+        </a>
+    </div>
+
+    <!-- ===================== INFO DEL CLIENTE (solo lectura) ===================== -->
+    <div class="card mobile-card">
+        <div class="card-body">
+            <div class="d-flex align-items-start">
+                <div class="bg-primary text-white rounded-circle p-3 me-3">
+                    <i class="fas fa-user-tie fa-lg"></i>
+                </div>
+                <div>
+                    <h5 class="mb-1 fw-bold text-dark">{{ order.cliente }}</h5>
+                    <p class="mb-0 text-muted small"><i class="fas fa-map-marker-alt"></i> {{ order.direccion_envio }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats-banner d-flex justify-content-between align-items-center shadow">
+        <div>
+            <span class="small text-uppercase opacity-75">Orden de Surtido</span>
+            <h4 class="mb-0 fw-bold">#{{ order.orden_surtido }}</h4>
+        </div>
+        <div class="text-end">
+            <span class="small text-uppercase opacity-75">Total Bultos</span>
+            <h4 class="mb-0 fw-bold">{{ total_unidades }} <small class="fs-6">Uds</small></h4>
+        </div>
+    </div>
+
+    <form id="form-entrega" action="/chofer/finalizar" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="order_id" value="{{ order.id }}">
+        <input type="hidden" name="orden_surtido" value="{{ order.orden_surtido }}">
+
+        <!-- ===================== 1. DATOS DE LA ENTREGA (UNIDAD Y AUXILIARES) ===================== -->
+        <div class="card mobile-card shadow-sm mb-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3 text-primary"><i class="fas fa-truck-loading"></i> Datos de la Ruta</h5>
+            <div class="mb-4 p-3 bg-light rounded border border-secondary border-opacity-25">
+            <!-- CHOFER -->
+            <p class="mb-2 text-dark">
+                <i class="fas fa-user-cog text-primary me-2"></i>
+                <span class="fw-bold text-muted small">Chofer Asignado:</span><br>
+                <span class="fs-6 ms-4">{{ chofer_asignado }}</span>
+            </p>
+            <hr class="text-secondary opacity-25">
+                <div class="mb-4 p-3 bg-light rounded border border-secondary border-opacity-25">
+                    <p class="mb-2 text-dark">
+                        <i class="fas fa-truck text-primary me-2"></i>
+                        <span class="fw-bold text-muted small">Unidad Asignada:</span><br>
+                        <span class="fs-6 ms-4">{{ unidad_asignada }}</span>
+                    </p>
+                    <hr class="text-secondary opacity-25">
+                    <div class="mb-0 text-dark">
+                        <i class="fas fa-users text-primary me-2"></i>
+                        <span class="fw-bold text-muted small">Auxiliares Asignados:</span><br>
+                        {% if auxiliares_asignados %}
+                            <ul class="list-unstyled mb-0 mt-2 ps-4">
+                                {% for aux in auxiliares_asignados %}
+                                    <li class="mb-1"><i class="fas fa-user-check text-success small me-2"></i> {{ aux }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <span class="small text-muted ms-4">Ningún auxiliar asignado.</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- ===================== INCIDENCIAS ===================== -->
+                <div class="p-3 bg-light rounded border border-secondary border-opacity-25">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="switch-incidencia">
+                        <label class="form-check-label fw-bold text-dark small" for="switch-incidencia">
+                            <i class="fas fa-exclamation-triangle text-warning"></i> ¿Hubo alguna incidencia?
+                        </label>
+                    </div>
+
+                    <div id="incidencia-wrapper" style="display: none;">
+                        <div class="mb-3">
+                            <textarea name="incidencias" class="form-control" rows="3" placeholder="Describe lo ocurrido detalladamente..."></textarea>
+                        </div>
+                        <div>
+                            <label class="form-label fw-bold text-dark small"><i class="fas fa-camera text-danger"></i> Foto(s) de la incidencia:</label>
+
+                            <!-- Input real que se envía en el form (oculto, multiple) -->
+                            <input type="file" name="fotos_incidencia[]" id="fotos_incidencia_input" accept="image/*" multiple style="display:none">
+                            <!-- Input de captura, uno a la vez -->
+                            <input type="file" id="capture_incidencia" accept="image/*" capture="environment" style="display:none">
+
+                            {% if fotos_incidencia_previas %}
+                            <div id="preview_incidencia_previas" class="d-flex flex-wrap gap-2 mb-2">
+                                {% for f in fotos_incidencia_previas %}
+                                <div class="position-relative" id="foto-guardada-{{ f.id }}" style="width:80px;height:80px;">
+                                    <img src="{{ url_for('chofer.ver_evidencia', evidencia_id=f.id) }}" class="w-100 h-100 rounded border" style="object-fit:cover;">
+                                    <span class="position-absolute bottom-0 start-0 m-1 badge bg-success rounded-pill d-flex align-items-center justify-content-center" style="width:20px;height:20px;padding:0;" title="Guardada">
+                                        <i class="fas fa-check" style="font-size:10px;"></i>
+                                    </span>
+                                    <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 p-0" style="width:22px;height:22px;line-height:1;" aria-label="Quitar foto" onclick="eliminarFotoServidor({{ f.id }}, 'incidencia')">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+
+                            <div id="preview_incidencia" class="d-flex flex-wrap gap-2 mb-2"></div>
+
+                            <button type="button" class="btn btn-outline-danger btn-sm" onclick="document.getElementById('capture_incidencia').click()">
+                                <i class="fas fa-camera"></i> Agregar foto de incidencia
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('fotos_incidencia_input').click()">
+                                <i class="fas fa-images"></i> Elegir de galería
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================== 2. DETALLE DE LA CARGA ===================== -->
+        <h6 class="text-uppercase text-muted fw-bold mb-3 px-1">Detalle de la Carga</h6>
+        <div class="accordion mb-4" id="accordionBultos">
+            {% for cid, info in bultos.items() %}
+            <div class="accordion-item mobile-card overflow-hidden">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ cid }}">
+                        <div class="bulto-icon {% if info.tipo == 'Pallet' %}bg-warning-subtle text-warning{% else %}bg-info-subtle text-info{% endif %}">
+                            <i class="fas {% if info.tipo == 'Pallet' %}fa-pallet{% else %}fa-box{% endif %}"></i>
+                        </div>
+                        <div>
+                            <strong class="d-block">{{ info.tipo }} #{{ info.numero }}</strong>
+                            <small class="text-muted">{{ info.productos|length }} productos en interior</small>
+                        </div>
+                    </button>
+                </h2>
+                <div id="collapse{{ cid }}" class="accordion-collapse collapse" data-bs-parent="#accordionBultos">
+                    <div class="accordion-body bg-light-subtle">
+                        <ul class="list-group list-group-flush border-top">
+                            {% for p in info.productos %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent px-1">
+                                <span class="small text-dark">{{ p.description }}</span>
+                                <span class="badge bg-dark rounded-pill">{{ p.amount }} pz</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- ===================== 3. FOTOS Y FINALIZACIÓN ===================== -->
+        <div class="card mobile-card border-top border-5 border-success shadow-sm">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3 text-success"><i class="fas fa-check-double"></i> Confirmación de Entrega</h5>
+
+                <!-- CAMPO 'RECIBIDO POR' -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-muted small">Nombre de quien recibe:</label>
+                    <input type="text" name="recibido_por" class="form-control form-control-lg" required placeholder="Ej. Juan Pérez">
+                </div>
+
+                <!-- ===================== FOTO(S) DE FACTURA ===================== -->
+                <div class="mb-4 p-3 bg-light rounded border border-secondary border-opacity-25">
+                    <label class="form-label fw-bold text-dark small"><i class="fas fa-file-invoice text-primary"></i> Foto(s) de la factura firmada:</label>
+
+                    <input type="file" name="fotos_factura[]" id="fotos_factura_input" accept="image/*" multiple style="display:none">
+                    <input type="file" id="capture_factura" accept="image/*" capture="environment" style="display:none">
+
+                    {% if fotos_factura_previas %}
+                    <div id="preview_factura_previas" class="d-flex flex-wrap gap-2 mb-2">
+                        {% for f in fotos_factura_previas %}
+                        <div class="position-relative" id="foto-guardada-{{ f.id }}" style="width:80px;height:80px;">
+                            <img src="{{ url_for('chofer.ver_evidencia', evidencia_id=f.id) }}" class="w-100 h-100 rounded border" style="object-fit:cover;">
+                            <span class="position-absolute bottom-0 start-0 m-1 badge bg-success rounded-pill d-flex align-items-center justify-content-center" style="width:20px;height:20px;padding:0;" title="Guardada">
+                                <i class="fas fa-check" style="font-size:10px;"></i>
+                            </span>
+                            <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 p-0" style="width:22px;height:22px;line-height:1;" aria-label="Quitar foto" onclick="eliminarFotoServidor({{ f.id }}, 'factura')">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div id="preview_factura" class="d-flex flex-wrap gap-2 mb-2"></div>
+
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="document.getElementById('capture_factura').click()">
+                        <i class="fas fa-camera"></i> Agregar foto de factura
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('fotos_factura_input').click()">
+                        <i class="fas fa-images"></i> Elegir de galería
+                    </button>
+                    <div class="form-text small mt-2">Sustituye a la firma digital. Puedes agregar varias fotos (ej. varias páginas).</div>
+                </div>
+
+                <!-- ===================== FOTO(S) DE ENTREGA ===================== -->
+                <div class="mb-4 p-3 bg-light rounded border border-secondary border-opacity-25">
+                    <label class="form-label fw-bold text-dark small"><i class="fas fa-camera text-primary"></i> Foto(s) del paquete entregado:</label>
+
+                    <input type="file" name="fotos_entrega[]" id="fotos_entrega_input" accept="image/*" multiple style="display:none">
+                    <input type="file" id="capture_entrega" accept="image/*" capture="environment" style="display:none">
+
+                    {% if fotos_entrega_previas %}
+                    <div id="preview_entrega_previas" class="d-flex flex-wrap gap-2 mb-2">
+                        {% for f in fotos_entrega_previas %}
+                        <div class="position-relative" id="foto-guardada-{{ f.id }}" style="width:80px;height:80px;">
+                            <img src="{{ url_for('chofer.ver_evidencia', evidencia_id=f.id) }}" class="w-100 h-100 rounded border" style="object-fit:cover;">
+                            <span class="position-absolute bottom-0 start-0 m-1 badge bg-success rounded-pill d-flex align-items-center justify-content-center" style="width:20px;height:20px;padding:0;" title="Guardada">
+                                <i class="fas fa-check" style="font-size:10px;"></i>
+                            </span>
+                            <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 p-0" style="width:22px;height:22px;line-height:1;" aria-label="Quitar foto" onclick="eliminarFotoServidor({{ f.id }}, 'entrega')">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div id="preview_entrega" class="d-flex flex-wrap gap-2 mb-2"></div>
+
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="document.getElementById('capture_entrega').click()">
+                        <i class="fas fa-camera"></i> Agregar foto del paquete
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('fotos_entrega_input').click()">
+                        <i class="fas fa-images"></i> Elegir de galería
+                    </button>
+                    <div class="form-text small mt-2">Toma una o varias fotos claras de los bultos en el lugar de entrega.</div>
+                </div>
+
+                <div class="d-grid mt-4">
+                    <button type="submit" class="btn btn-success btn-lg-mobile shadow">
+                        <i class="fas fa-paper-plane me-2"></i> FINALIZAR ENTREGA
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Cuántas fotos ya estaban guardadas en el servidor al cargar la página
+    // (para que la validación de "al menos 1 foto" no bloquee el envío si
+    // ya se habían subido antes, por ejemplo tras un F5 accidental).
+    window.fotosPreviasCount = {
+        factura: {{ fotos_factura_previas|length }},
+        entrega: {{ fotos_entrega_previas|length }},
+        incidencia: {{ fotos_incidencia_previas|length }}
+    };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/choferes/chofer_detalle.js') }}"></script>
+</body>
+</html>

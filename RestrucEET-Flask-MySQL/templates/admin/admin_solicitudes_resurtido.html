@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Centro de Autorizaciones - Administrador</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/admin_solicitudes_resurtido.css') }}">
+</head>
+
+<body class="bg-light">
+
+<!-- NAVBAR GLOBAL -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+    <div class="container-fluid px-4">
+        <span class="navbar-brand fw-bold"><i class="bi bi-shield-lock-fill me-2 text-warning"></i>Logística & Empaque</span>
+        <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <div class="navbar-nav ms-auto align-items-center mt-2 mt-lg-0">
+                <a href="{{ url_for('admin_bp.admin_menu') }}" class="btn btn-outline-light btn-sm fw-bold rounded-pill px-3">
+                    <i class="bi bi-house-door me-1"></i> Volver al panel
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- MINI-HERO -->
+<div class="mini-hero text-white text-center pb-5 pt-4">
+    <div class="container">
+        <h2 class="fw-bolder mb-1">Autorizaciones Pendientes</h2>
+        <p class="text-white-50">Gestiona y aprueba resurtidos, reapertura de cajas y cambios de estatus críticos.</p>
+    </div>
+</div>
+
+<main class="container-fluid py-4 px-lg-5 floating-container pb-5">
+    
+    <!-- BUSCADOR FLOTANTE -->
+    <div class="row justify-content-center mb-4">
+        <div class="col-lg-6 col-md-8">
+            <form class="d-flex" role="search" onsubmit="return false;">
+                <div class="input-group search-bar bg-white shadow-lg">
+                    <span class="input-group-text bg-transparent border-0 text-warning ps-4"><i class="bi bi-search"></i></span>
+                    <input class="form-control border-0 bg-transparent py-3" type="search" name="q" placeholder="Filtrar por pedido, motivo o responsable..." autocomplete="off">
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TABLA DE SOLICITUDES -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden animate-ui" style="--anim-order: 0;">
+        <div class="card-header bg-white py-3 border-bottom d-flex align-items-center">
+            <h5 class="card-title mb-0 fw-bolder text-dark">
+                <i class="bi bi-inbox-fill me-2 text-warning"></i>Bandeja de Entrada
+            </h5>
+            <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill ms-3 shadow-sm px-3 py-2">
+                {{ solicitudes1|length }} registros
+            </span>
+        </div>
+        
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 text-center">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="py-3 text-muted small fw-bold text-uppercase letter-spacing-1">ID</th>
+                            <th class="py-3 text-muted small fw-bold text-uppercase letter-spacing-1">Pedido</th>
+                            <th class="py-3 text-muted small fw-bold text-uppercase letter-spacing-1 w-25 text-start">Petición y Motivo</th>
+                            <th class="py-3 text-muted small fw-bold text-uppercase letter-spacing-1">Estado Actual</th>
+                            <th class="py-3 text-muted small fw-bold text-uppercase letter-spacing-1">Estado Solicitud</th>
+                            <th class="py-3 text-muted small fw-bold text-uppercase letter-spacing-1">Fecha</th>
+                            <th class="pe-4 py-3 text-muted small fw-bold text-uppercase letter-spacing-1">Resolución</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in solicitudes1 if s.status_solicitado != 4 %}
+                        <tr class="animate-row bg-white" style="--anim-order: {{ loop.index }};">
+                            <td class="text-muted small fw-bold">#{{ s.solicitud_id }}</td>
+                            <td>
+                                <span class="badge bg-light text-dark border border-secondary-subtle px-3 py-2 fs-6 shadow-sm">
+                                    {{ s.order_id }}
+                                </span>
+                            </td>
+                            <td class="text-start py-3">
+                                <div class="mb-1">
+                                    {% if s.status_solicitado == 1 %} <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-bold px-2 py-1"><i class="bi bi-clock-history me-1"></i>Mover a Pendiente</span>
+                                    {% elif s.status_solicitado == 2 %} <span class="badge rounded-pill bg-info-subtle text-info-emphasis fw-bold px-2 py-1"><i class="bi bi-play-fill me-1"></i>Mover a En Curso</span>
+                                    {% elif s.status_solicitado == 3 %} <span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-bold px-2 py-1"><i class="bi bi-check-circle-fill me-1"></i>Mover a Surtido</span>
+                                    {% elif s.status_solicitado == 5 %} <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis fw-bold px-2 py-1"><i class="bi bi-truck me-1"></i>Mover a Enviado</span>
+                                    {% elif s.status_solicitado == 6 %} <span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-bold px-2 py-1"><i class="bi bi-house-check-fill me-1"></i>Mover a Entregado</span>
+                                    {% elif s.status_solicitado == 7 %} <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-bold px-2 py-1"><i class="bi bi-x-circle-fill me-1"></i>Mover a Cancelado</span>
+                                    {% elif s.status_solicitado == 99 %} <span class="badge rounded-pill bg-dark text-white fw-bold px-2 py-1"><i class="bi bi-box-seam me-1"></i>Reapertura de Caja</span>
+                                    {% endif %}
+                                </div>
+                                <div class="text-muted small lh-sm" style="font-size: 0.8rem; max-width: 300px;"><i class="bi bi-chat-right-quote me-1"></i>{{ s.motivo }}</div>
+                            </td>
+                            <td><span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill px-2 py-1">{{ s.status_actual }}</span></td>
+                            
+                            <!-- Estado de la Solicitud -->
+                            <td>
+                                {% if s.estado == 'Pendiente' %}
+                                    <span class="badge bg-warning text-dark px-3 py-2 rounded-pill shadow-sm"><i class="bi bi-hourglass-split me-1"></i>Pendiente</span>
+                                {% elif s.estado == 'Aprobado' %}
+                                    <span class="badge bg-success text-white px-3 py-2 rounded-pill shadow-sm"><i class="bi bi-check2-all me-1"></i>Aprobada</span><br>
+                                    <small class="text-muted" style="font-size:0.7rem;">por {{ s.autorizado_por or '-' }}</small>
+                                {% elif s.estado == 'Rechazado' %}
+                                    <span class="badge bg-danger text-white px-3 py-2 rounded-pill shadow-sm"><i class="bi bi-x-lg me-1"></i>Rechazada</span><br>
+                                    <small class="text-muted" style="font-size:0.7rem;">por {{ s.autorizado_por or '-' }}</small>
+                                {% endif %}
+                            </td>
+                            
+                            <td class="small">
+                                <span class="text-secondary fw-semibold bg-light px-2 py-1 rounded border">
+                                    <i class="bi bi-calendar-event me-1 text-muted"></i>{{ s.fecha_creacion }}
+                                </span>
+                            </td>
+                            
+                            <td class="pe-4 py-3">
+                                <div class="d-flex justify-content-center gap-2">
+                                    <button class="btn btn-success btn-action text-white shadow-sm bg-gradient" 
+                                            onclick="aprobarSolicitud('{{ s.solicitud_id }}', '{{ s.status_solicitado }}')" 
+                                            title="Aprobar Solicitud" 
+                                            {% if s.estado != 'Pendiente' %} disabled {% endif %}>
+                                        <i class="bi bi-check-lg fs-5"></i>
+                                    </button>
+                                    <a href="{{ url_for('admin_soli_rs.mostrar_form_rechazo', solicitud_id=s.solicitud_id, order_id=s.order_id) }}" 
+                                       class="btn btn-danger btn-action text-white shadow-sm bg-gradient {% if s.estado != 'Pendiente' %} disabled {% endif %}" 
+                                       title="Rechazar Solicitud">
+                                        <i class="bi bi-trash3-fill fs-6"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="py-5 text-center bg-white">
+                                <i class="bi bi-shield-check display-1 d-block mb-3 text-success opacity-50"></i>
+                                <h4 class="fw-bold text-dark">Bandeja limpia</h4>
+                                <p class="text-muted mb-0">No hay ninguna solicitud de estado pendiente por autorizar.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<script src="{{ url_for('static', filename='js/renovacion_token.js') }}"></script> 
+<script src="{{ url_for('static', filename='js/admin/admin_solicitudes_resurtido.js') }}"></script> 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Comprobante de Envío</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        font-size: 12px;
+        margin: 20px;
+        padding-bottom: 90px;
+    }
+    h1, h2, h3 {
+        margin: 5px 0;
+    }
+    .header {
+        text-align: center;
+        border-bottom: 2px solid #000;
+        padding-bottom: 10px;
+    }
+    .folio {
+        margin-top: 10px;
+        font-size: 14px;
+        font-weight: bold;
+    }
+    .section {
+        margin-top: 15px;
+    }
+    .box {
+        border: 1px solid #000;
+        padding: 10px;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 5px;
+    }
+    th, td {
+        border: 1px solid #000;
+        padding: 6px;
+        text-align: left;
+    }
+    .photos {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+        flex-wrap: wrap;
+    }
+    .photos img {
+        width: 140px;
+        height: 120px;
+        object-fit: contain;
+    }
+    .qr-section {
+        text-align: center;
+        margin-top: 20px;
+    }
+    .qr-block {
+        display: inline-block;
+    }
+    .signatures {
+        width: 100%;
+        margin-top: 50px;
+        text-align: center;
+    }
+    .signature {
+        display: inline-block;
+        width: 45%;
+        vertical-align: top;
+        text-align: center;
+    }
+    .signature div {
+        border-top: 1px solid #000;
+        margin-top: 30px;
+    }
+    .legal {
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        right: 20px;
+        text-align: center;
+        font-size: 10px;
+        line-height: 1.4;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h1>COMPROBANTE DE ENVÍO</h1>
+    <p><strong>RestrucEET · Módulo Logístico</strong></p>
+    <p>Dirección · Teléfono · Correo</p>
+    <div class="folio">FOLIO: ENV-{{ orden_surtido }}</div>
+</div>
+
+<div class="section box">
+    <p><strong>Referencia:</strong> {{ pedido.referencia }}</p>
+    <p><strong>Orden de surtido:</strong> {{ orden_surtido }}</p>
+    <p><strong>Nombre de quién empacó:</strong> {{ pedido.operador_nombre }} {{ pedido.operador_apellido }}</p>
+    <p><strong>Nombre de quién auditó:</strong> {% if pedido.auditor_nombre %}{{ pedido.auditor_nombre }}{% else %}Sin auditoría{% endif %}</p>
+</div>
+
+<div class="section box">
+    <h3>Datos del Destinatario</h3>
+    <p><strong>Nombre:</strong> {{ pedido.cliente }}</p>
+    <p><strong>Dirección:</strong> {{ pedido.direccion_envio }}</p>
+    <p><strong>Fecha de finalización de surtido:</strong> {{ pedido.finished_at|fecha_legible }}</p>
+</div>
+
+<div class="section box">
+    <h3>Detalle del Contenido por Caja</h3>
+    <table>
+        <tr>
+            <th>Master Box ID</th>
+            <th>Caja</th>
+            <th>SKU</th>
+            <th>Descripción</th>
+            <th>UPC</th>
+            <th>Piezas</th>
+        </tr>
+        {% for c in contenido %}
+        <tr>
+            <td>{{ c.caja_id }}</td>
+            <td>{{ c.numero_caja }}</td>
+            <td>{{ c.sku }}</td>
+            <td>{{ c.descripcion }}</td>
+            <td>{{ c.upc }}</td>
+            <td>{{ c.piezas }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+{% if fotos %}
+<div class="section box">
+    <h3>Evidencia Fotográfica</h3>
+    <p>Las siguientes imágenes muestran el estado del producto antes de ser entregado a la paquetería.</p>
+    <div class="photos">
+        {% for foto in fotos %}
+            <img src="data:image/png;base64,{{ foto.base64 }}" alt="Evidencia">
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="qr-section">
+    <div class="qr-block">
+        <img src="data:image/png;base64,{{ qr_base64 }}" width="150" height="150" alt="QR Completo">
+        <p>Escanea para ver registros y evidencias del pedido</p>
+    </div>
+</div>
+
+<table style="width: 100%; border: none; margin-top: 40px; page-break-inside: avoid;">
+    <tr>
+        <td style="width: 45%; border: none; text-align: center; vertical-align: bottom; padding: 0;">
+            <div style="height: 80px;"></div>
+            <div style="border-top: 1px solid #000;"></div>
+            <p style="margin-top: 5px; font-weight: bold; font-size: 13px;">Firma del Remitente</p>
+        </td>
+        
+        <td style="width: 10%; border: none;"></td> 
+        
+        <td style="width: 45%; border: none; text-align: center; vertical-align: bottom; padding: 0;">
+            <div style="height: 80px; text-align: center;">
+                {% if firma_img %}
+                    <img src="data:image/png;base64,{{ firma_img }}" style="max-height: 75px; max-width: 180px; display: inline-block;">
+                {% endif %}
+            </div>
+            <div style="border-top: 1px solid #000;"></div>
+            <p style="margin-top: 5px; margin-bottom: 2px; font-weight: bold; font-size: 13px;">Firma del Receptor</p>
+            {% if recibido_por %}
+                <p style="font-size: 11px; margin: 0; color: #444;">(Recibió: {{ recibido_por }})</p>
+            {% endif %}
+        </td>
+    </tr>
+</table>
+
+<div class="legal">
+    <p>
+        El cliente reconoce que el producto descrito fue entregado a la empresa de mensajería
+        en buen estado, correctamente empacado y sin daños visibles. Cualquier daño ocasionado
+        durante el traslado es responsabilidad de la paquetería, salvo prueba en contrario.
+        La evidencia fotográfica asociada a este folio respalda el estado del envío previo a su despacho.
+    </p>
+</div>
+
+</body>
+</html>

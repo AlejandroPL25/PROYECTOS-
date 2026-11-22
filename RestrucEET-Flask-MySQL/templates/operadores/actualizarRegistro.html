@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Reemplazar Producto | Sistema de Empaque</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+      body { background-color: #f0f2f5; }
+      .card { border-radius: 12px; border: none; }
+      .input-serie { font-family: monospace; font-size: 1.1rem; letter-spacing: 1px; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-secondary shadow-sm mb-5">
+  <div class="container-fluid px-4">
+    <span class="navbar-brand fw-bold"><i class="bi bi-arrow-left-right me-2"></i>Reemplazo de Artículo</span>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+        
+      {% if message %}
+      <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endif %}
+
+      <div class="card shadow-lg mb-4 border-top border-4 border-secondary">
+        <div class="card-body p-4">
+          <div class="text-center mb-4">
+              <h4 class="fw-bold text-dark mb-1">Cambiar Serie de Producto</h4>
+              <p class="text-muted small">Reemplaza un artículo dañado o equivocado en el pedido.</p>
+          </div>
+
+          <form method="POST" action="{{ url_for('operador.actualizar_registro') }}">
+            <input type="hidden" name="order_id" value="{{ order_id }}">
+
+            <div class="mb-4 p-3 bg-light rounded border">
+              <label class="form-label fw-bold text-danger"><i class="bi bi-box-arrow-down me-2"></i>Serie a retirar (Vieja)</label>
+              <input type="text" class="form-control form-control-lg input-serie" name="old_series" 
+                     value="{{ old_series or '' }}" 
+                     placeholder="Escanea el código a borrar..."
+                     oninput="this.value = this.value.toUpperCase()"
+                     {% if old_series %}readonly{% else %}autofocus{% endif %} required>
+              
+              {% if old_series %}
+                <small class="text-muted mt-1 d-block"><i class="bi bi-lock-fill"></i> Serie bloqueada por selección directa.</small>
+              {% endif %}
+            </div>
+
+            <div class="mb-4 p-3 bg-success-subtle rounded border border-success-subtle">
+              <label class="form-label fw-bold text-success"><i class="bi bi-box-arrow-in-up me-2"></i>Serie a ingresar (Nueva)</label>
+              <input type="text" class="form-control form-control-lg input-serie border-success" name="new_series" 
+                     value="{{ new_series or '' }}" 
+                     placeholder="Escanea el nuevo código..."
+                     oninput="this.value = this.value.toUpperCase()"
+                     {% if old_series %}autofocus{% endif %} required>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label fw-bold text-secondary">Estatus Final</label>
+              <select class="form-select form-select-lg shadow-sm" name="status_pos" required>
+                <option value="1" {% if status_pos == '1' %}selected{% endif %}>Surtido (Correcto)</option>
+                <option value="2" {% if status_pos == '2' %}selected{% endif %}>No surtido (Incidencia)</option>
+              </select>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('operador.insert_new_series', order_id=order_id) }}" class="btn btn-light border w-50 py-3 fw-bold shadow-sm">
+                <i class="bi bi-x-circle me-2"></i>Cancelar
+              </a>
+              <button type="submit" class="btn btn-secondary w-50 py-3 fw-bold shadow-sm">
+                <i class="bi bi-check2-circle me-2"></i>Confirmar Cambio
+              </button>
+            </div>
+
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  async function renovarSesion() {
+    const refreshToken = localStorage.getItem('refresh_token');
+    
+    if (!refreshToken) return;
+
+    try {
+        const response = await fetch('/api/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: refreshToken })
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            // Actualizamos solo el token de acceso
+            localStorage.setItem('access_token', data.access_token);
+            console.log("✅ Sesión renovada automáticamente");
+        } else {
+            console.warn("⚠️ La sesión no pudo ser renovada");
+            // Aquí puedes decidir si redirigir al login o no
+        }
+    } catch (error) {
+        console.error("❌ Error de conexión al intentar renovar sesión");
+    }
+}
+
+// 🕒 Ejecutar la renovación cada 10 minutos (si el token dura 15)
+setInterval(renovarSesion, 10 * 60 * 1000); 
+
+// Llamar inmediatamente cuando cargue la página
+document.addEventListener("DOMContentLoaded", renovarSesion);
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

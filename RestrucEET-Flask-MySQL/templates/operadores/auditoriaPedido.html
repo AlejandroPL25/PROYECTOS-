@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Auditoría de Pedido #{{ orden_surtido }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/operadores/auditar_pedido.css') }}">
+</head>
+<body class="bg-slate">
+
+<!-- Encabezado Oscuro -->
+<header class="navbar-audit sticky-top">
+    <div class="container-audit d-flex align-items-center justify-content-between px-3">
+        <div class="d-flex align-items-center gap-3">
+            <a href="{{ url_for('operador.operador_menu') }}" class="btn-back-icon" aria-label="Regresar">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <div>
+                <span class="audit-subtitle">MÓDULO DE AUDITORÍA</span>
+                <h1 class="audit-title">Orden #{{ orden_surtido }}</h1>
+            </div>
+        </div>
+        <div class="live-counter">
+            <span class="counter-label">PIEZAS TOTALES</span>
+            <span class="counter-value"><span id="totalPiezasDisplay">{{ total_piezas }}</span> <small class="fs-6">pz</small></span>
+        </div>
+    </div>
+</header>
+
+<!-- Contenedor Principal (Una sola columna centrada) -->
+<main class="container-audit py-4 px-3">
+    <form action="{{ url_for('operador_pedidos.procesar_auditoria') }}" method="POST" id="formAuditoria">
+        <input type="hidden" name="order_id" value="{{ order_id }}">
+        <input type="hidden" name="orden_surtido" value="{{ orden_surtido }}">
+        
+        <!-- NUEVO CAMPO OCULTO PARA EL MOTIVO -->
+        <input type="hidden" name="motivo_modificacion" id="motivoModificacion" value="">
+
+        <!-- Bloque Auditor (Abarca todo el ancho del contenedor) -->
+        <section class="ux-card mb-3">
+            <div class="ux-card-header mb-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="icon-box bg-primary-soft text-primary">
+                        <i class="bi bi-person-badge-fill"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-0 text-dark">Responsable de Auditoría</h6>
+                        <small class="text-muted">Paso 1 de 2</small>
+                    </div>
+                </div>
+            </div>
+            
+            <select class="form-select ux-select" name="auditor_nombre" id="selectAuditor" required>
+                <option value="" disabled selected>Selecciona al responsable...</option>
+                <option value="{{ current_user.nombre }} {{ current_user.apellido }}" class="fw-bold text-success">
+                    Yo mismo ({{ current_user.nombre }} {{ current_user.apellido }})
+                </option>
+                <optgroup label="Supervisores">
+                    <option value="Omar Ortiz">Omar Ortiz</option>
+                    <option value="Karina Orozco">Karina Orozco</option>
+                    <option value="Miguel Osorio">Miguel Osorio</option>
+                </optgroup>
+            </select>
+        </section>
+
+        <!-- Bloque Instrucción -->
+        <div class="ux-alert mb-4">
+            <i class="bi bi-info-square-fill fs-4 flex-shrink-0"></i>
+            <span>Disminuye la cantidad <strong>únicamente</strong> en productos con faltantes o piezas con daño físico.</span>
+        </div>
+
+        <!-- Encabezado de Productos -->
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h5 class="fw-bold text-dark mb-0"><i class="bi bi-box-seam me-2 text-primary"></i>Productos a Inspeccionar</h5>
+            <span class="badge bg-slate-subtle text-slate-dark fw-bold px-3 py-2 border border-slate-300">
+                {{ productos|length }} Ítems
+            </span>
+        </div>
+
+        <!-- Lista de Productos -->
+        <div class="d-flex flex-column gap-3 mb-4">
+            {% for p in productos %}
+            <article class="product-audit-card">
+                <input type="hidden" name="content_id" value="{{ p.id }}">
+                
+                <div class="product-header">
+                    <span class="sku-badge"><i class="bi bi-barcode me-1"></i>{{ p.sku }}</span>
+                    <span class="expected-tag">Esperados: <strong class="text-dark">{{ p.amount }}</strong></span>
+                </div>
+
+                <h2 class="product-name">{{ p.name_product }}</h2>
+
+                <div class="stepper-wrapper">
+                    <span class="stepper-label"><i class="bi bi-box-check me-1"></i>Cantidad Física Recibida:</span>
+                    <div class="stepper-control">
+                        <button class="btn-step btn-minus" type="button" aria-label="Restar">
+                            <i class="bi bi-dash-lg"></i>
+                        </button>
+                        <input type="number" 
+                               class="stepper-input audit-qty-input" 
+                               name="amount_{{ p.id }}" 
+                               value="{{ p.amount }}" 
+                               min="0" 
+                               max="{{ p.amount }}" 
+                               data-max="{{ p.amount }}"
+                               required>
+                        <button class="btn-step btn-plus" type="button" aria-label="Sumar">
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+
+        <!-- Confirmación y Botón Únicos -->
+        <section class="ux-card card-confirm mb-4">
+            <label class="confirmation-label m-0" for="checkConfirmacion">
+                <input class="form-check-input ux-checkbox" type="checkbox" id="checkConfirmacion" required>
+                <span>Confirmo que el conteo físico coincide exactamente con los datos declarados arriba.</span>
+            </label>
+        </section>
+
+        <button type="submit" class="btn-submit-audit mb-5" id="btnAprobar" disabled>
+            <i class="bi bi-check-lg fs-4"></i>
+            <span>Guardar y Finalizar Auditoría</span>
+        </button>
+
+    </form>
+</main>
+
+<!-- NUEVO MODAL PARA JUSTIFICAR FALTANTES -->
+<div class="modal fade" id="modalMotivo" tabindex="-1" aria-labelledby="modalMotivoLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow-lg">
+      <div class="modal-header border-bottom-0 bg-warning-subtle text-warning-emphasis rounded-top-4">
+        <h5 class="modal-title fw-bold" id="modalMotivoLabel">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>Justificación de Faltantes
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="text-muted mb-3">El sistema detectó que vas a guardar el pedido con <strong>menos piezas</strong> de las esperadas originalmente. Por favor, explica el motivo (Ej. Producto dañado, no había en rack, extraviado, etc.).</p>
+        <textarea class="form-control rounded-3" id="textoMotivo" rows="3" placeholder="Describe brevemente la razón de la modificación..." required></textarea>
+      </div>
+      <div class="modal-footer border-top-0">
+        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-warning rounded-pill px-4 fw-bold" id="btnConfirmarMotivo">Confirmar y Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/operadores/auditar_pedido.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

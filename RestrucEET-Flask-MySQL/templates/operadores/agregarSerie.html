@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <title>Surtido de Pedido | Registro y Empaque</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/operadores/agregar_serie.css') }}">
+</head>
+{% set es_subcaja = caja is defined and caja and caja['parent_bulto_id'] %}
+<body class="{% if es_subcaja %}tema-subcaja{% elif es_pallet %}tema-pallet{% else %}tema-caja{% endif %}">
+
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top {% if es_subcaja %}navbar-custom-subcaja{% elif es_pallet %}navbar-custom-pallet{% else %}navbar-custom-caja{% endif %} shadow-sm mb-4">
+  <div class="container-fluid">
+    <span class="navbar-brand fw-bold d-flex align-items-center">
+        <div class="bg-white text-{% if es_subcaja %}subcaja{% elif es_pallet %}success{% else %}primary{% endif %} rounded-circle d-flex justify-content-center align-items-center me-3 shadow-sm" style="width: 40px; height: 40px;">
+            <i class="bi {% if es_subcaja %}bi-box-seam{% elif es_pallet %}bi-truck{% else %}bi-box-seam{% endif %} fs-5"></i>
+        </div>
+        Control de Surtido 
+        {% if es_subcaja %}<span class="ms-2 opacity-75 fw-normal fs-6">| MODO SUBCAJA</span>{% elif es_pallet %}<span class="ms-2 opacity-75 fw-normal fs-6">| MODO PALLET</span>{% endif %}
+        {% if modo_libre %} <span class="badge bg-warning text-dark ms-3 shadow-sm rounded-pill px-3">MODO LIBRE</span> {% endif %}
+    </span>
+  </div>
+</nav>
+
+<div class="container my-4">
+
+    <div class="card card-cronometro shadow-sm mb-4 border-0" style="border-radius: 12px; background-color: #f8f9fa;">
+        <div class="card-body py-2 px-4 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-stopwatch-fill fs-4 text-primary me-2"></i>
+                <span class="fw-bold text-secondary text-uppercase tracking-wide" style="font-size: 0.9rem;">Tiempo de Surtido</span>
+            </div>
+            <div class="bg-white px-3 py-1 shadow-sm border border-primary-subtle" style="border-radius: 8px;">
+                <span id="cronometro" class="fw-bolder fs-4 text-primary font-monospace" style="letter-spacing: 2px;">00:00:00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. LECTOR DE MENSAJES FLASH (Corta errores del modal/backend) -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="alert alert-{{ category if category != 'message' else 'danger' }} alert-dismissible fade show shadow-sm mb-4" role="alert" style="border-radius: 12px; border-left: 5px solid;">
+            <div class="d-flex align-items-center">
+              <i class="bi bi-exclamation-octagon-fill fs-4 me-3"></i>
+              <div>{{ msg|safe }}</div>
+            </div>
+            <button type="button" class="btn-close mt-1" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- 2. LECTOR DE MENSAJE LOCAL ORIGINAL -->
+    {% if message %}
+      <div class="alert {% if '❌' in message or 'Error' in message %}alert-danger border-danger{% else %}alert-info border-info{% endif %} alert-dismissible fade show shadow-sm mb-4" role="alert" style="border-radius: 12px; border-left: 5px solid;">
+          <div class="d-flex align-items-center">
+              <i class="bi {% if '❌' in message or 'Error' in message %}bi-exclamation-octagon-fill text-danger fs-4{% else %}bi-info-circle-fill text-info fs-4{% endif %} me-3"></i>
+              <div>{{ message }}</div>
+          </div>
+          <button type="button" class="btn-close mt-1" data-bs-dismiss="alert"></button>
+      </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 {% if es_subcaja %}text-subcaja{% elif es_pallet %}text-success{% else %}text-primary{% endif %} fw-bold">
+                        {% if surtido_finalizado %} 
+                            <i class="bi bi-check-all me-2"></i>Pedido Terminado 
+                        {% else %} 
+                            {% if es_subcaja %}
+                                <i class="bi bi-box-seam me-2"></i>Sub-Caja #{{ caja['numero_caja'] }}
+                            {% elif modo_libre and not es_pallet %}
+                                <i class="bi bi-box-seam me-2"></i>Bulto Libre #{{ caja['numero_caja'] }}
+                            {% elif es_pallet %} 
+                                <i class="bi bi-truck me-2"></i>Pallet Libre #{{ caja['numero_caja'] }} 
+                            {% else %} 
+                                <i class="bi bi-box me-2"></i>Caja #{{ caja['numero_caja'] }} 
+                            {% endif %}
+                        {% endif %}
+                    </h5>
+                    <span class="badge {% if es_subcaja %}badge-subcaja{% elif es_pallet %}bg-success-subtle text-success border border-success{% else %}bg-primary-subtle text-primary border border-primary{% endif %} px-3 py-2 rounded-pill">ID Unidad: {{ caja['id'] }}</span>
+                </div>
+                
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('operador.insert_new_series') }}">
+                        <input type="hidden" name="order_id" value="{{ order_id }}">
+                        <input type="hidden" name="orden_surtido1" value="{{ orden_surtido1 }}">
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-secondary text-uppercase fs-7 mb-3">Unidad de Carga Asignada</label>
+                            
+                            {% if surtido_finalizado %}
+                                <div class="alert locked-box d-flex align-items-center py-3 shadow-sm mb-0">
+                                    <i class="bi bi-check-circle-fill text-success fs-3 me-3"></i>
+                                    <div>
+                                        <strong class="text-dark d-block fs-5">Surtido completado</strong>
+                                        <span class="text-muted small">No se requieren más acciones en este contenedor.</span>
+                                    </div>
+                                </div>
+                            {% else %}
+                                {% if modo_libre %}
+                                    {% if caja['id_catalogo_caja'] %}
+                                        <div class="alert {% if es_subcaja %}locked-subcaja{% elif es_pallet %}locked-pallet{% else %}locked-libre{% endif %} d-flex align-items-center py-3 shadow-sm mb-0">
+                                            <i class="bi {% if es_subcaja %}bi-box-seam text-subcaja{% elif es_pallet %}bi-truck text-success{% else %}bi-box-seam text-warning{% endif %} fs-3 me-3"></i>
+                                            <div>
+                                                <strong class="text-dark fs-6 d-block">{% if es_subcaja %}Sub-Caja: {% endif %}{{ caja['nombre_caja'] }}</strong> 
+                                                <span class="text-muted small">({{ caja['largo'] }}x{{ caja['ancho'] }}x{{ caja['alto'] }} cm)</span>
+                                            </div>
+                                        </div>
+                                        <input type="hidden" name="id_catalogo_caja" value="{% if es_pallet %}pallet{% else %}caja{% endif %}-{{ caja['id_catalogo_caja'] }}">
+                                    {% else %}
+                                        <div class="alert bg-warning-subtle mb-3 py-2 px-3 border border-warning d-flex align-items-center" style="border-radius: 10px;">
+                                            <i class="bi bi-1-circle-fill text-warning fs-4 me-3" style="filter: brightness(0.85);"></i>
+                                            <strong class="text-dark">Selecciona si usarás una caja, bolsa o pallet físico.</strong>
+                                        </div>
+                                        <select name="id_catalogo_caja" id="cajaSelectLibre" class="form-select form-select-lg border-warning shadow-sm fw-bold text-dark" required onchange="habilitarEscaneoLibre()">
+                                            <option value="">-- Selecciona el contenedor aquí --</option>
+
+                                            <!-- CONDICIONAL JINJA2: SOLO VISIBLE PARA FLUJO E-COMMERCE -->
+                                            {% if es_express %}
+                                            <optgroup label="E-COMMERCE / EMPAQUE ORIGINAL">
+                                                {% for cat in catalogo %}
+                                                    {% set n = cat['nombre_caja']|lower %}
+                                                    {% if cat.tipo_contenedor == 'caja' and ('original' in n or 'ecommerce' in n or 'e-commerce' in n or 'plastico' in n or 'plástico' in n or 'emplaye' in n) %}
+                                                        <!-- Agregamos data-original="1" a esta línea -->
+                                                        <option value="caja-{{ cat['id'] }}" data-original="1">{{ cat['nombre_caja'] }}</option>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </optgroup>
+                                            {% endif %}
+    
+                                            <optgroup label="BOLSAS">
+                                                {% for cat in catalogo %}
+                                                    {% set n = cat['nombre_caja']|lower %}
+                                                    <!-- Aquí le decimos que ignore el empaque original -->
+                                                    {% if cat.tipo_contenedor == 'caja' and 'bolsa' in n and 'original' not in n %}
+                                                        <option value="caja-{{ cat['id'] }}">{{ cat['nombre_caja'] }} ({{ cat['largo'] }}x{{ cat['ancho'] }}x{{ cat['alto'] }} cm)</option>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </optgroup>
+
+                                            <optgroup label="CAJAS DE CARTÓN">
+                                                {% for cat in catalogo %}
+                                                    {% set n = cat['nombre_caja']|lower %}
+                                                    <!-- Aquí también bloqueamos que se pinte el empaque original -->
+                                                    {% if cat.tipo_contenedor == 'caja' and 'bolsa' not in n and 'original' not in n %}
+                                                        <option value="caja-{{ cat['id'] }}">{{ cat['nombre_caja'] }} ({{ cat['largo'] }}x{{ cat['ancho'] }}x{{ cat['alto'] }} cm)</option>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </optgroup>
+
+                                            <optgroup label="PALLETS">
+                                                {% for cat in catalogo %}
+                                                    {% if cat.tipo_contenedor == 'pallet' %}
+                                                        <option value="pallet-{{ cat['id'] }}">{{ cat['nombre_caja'] }} ({{ cat['largo'] }}x{{ cat['ancho'] }}x{{ cat['alto'] }} cm)</option>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </optgroup>
+                                        </select>
+                                    {% endif %}
+                                {% else %}
+                                    <div class="alert {% if es_pallet %}locked-pallet{% else %}locked-box{% endif %} d-flex align-items-center py-3 shadow-sm mb-0">
+                                        <div class="bg-white rounded-circle p-2 shadow-sm me-3">
+                                            <i class="bi {% if es_pallet %}bi-truck-flatbed text-success{% else %}bi-lock-fill text-primary{% endif %} fs-4"></i>
+                                        </div>
+                                        <div>
+                                            <strong class="text-dark d-block fs-6">{{ caja['nombre_caja'] }}</strong> 
+                                            <span class="text-muted small">({{ caja['largo'] }}x{{ caja['ancho'] }}x{{ caja['alto'] }} cm)</span>
+                                        </div>
+                                    </div>
+                                    <input type="hidden" name="id_catalogo_caja" value="{{ caja['id_catalogo_caja'] }}">
+                                {% endif %}
+                            {% endif %}
+                        </div>
+
+                        {% if modo_libre and caja['id_catalogo_caja'] and not surtido_finalizado %}
+                            {% set max_peso = 800.0 if es_pallet else 35.0 %}
+                            {% set porcentaje_peso = (peso_caja_libre / max_peso * 100)|round(0) %}
+                            {% set limite_peligro = 790.0 if es_pallet else 31.0 %}
+                            {% set limite_advertencia = 750.0 if es_pallet else 27.0 %}
+                            {% set limite_precaucion = 780.0 if es_pallet else 28.0 %}
+
+                            <div class="mb-4 bg-white p-3 border rounded-3 shadow-sm">
+                                <div class="d-flex justify-content-between align-items-end mb-2">
+                                    <label class="form-label fw-bold text-secondary mb-0">
+                                        <i class="bi bi-speedometer2 me-1 text-primary"></i>Báscula Virtual
+                                    </label>
+                                    <span class="badge {% if peso_caja_libre >= limite_peligro %}bg-danger{% else %}bg-light text-dark border{% endif %} px-2 py-1 fs-6">
+                                        {{ "%.2f"|format(peso_caja_libre) }} kg <span class="text-muted fw-normal">/ {{ "%.2f"|format(max_peso) }} kg</span>
+                                    </span>
+                                </div>
+                                <div class="progress shadow-sm" style="height: 12px; border-radius: 6px;">
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated 
+                                         {% if peso_caja_libre >= limite_peligro %}bg-danger
+                                         {% elif peso_caja_libre >= limite_advertencia %}bg-warning
+                                         {% else %}bg-success{% endif %}" 
+                                         role="progressbar" style="width: {{ porcentaje_peso }}%">
+                                    </div>
+                                </div>
+                                {% if peso_caja_libre >= limite_precaucion %}
+                                    <small class="text-danger fw-bold mt-2 d-block"><i class="bi bi-exclamation-triangle-fill me-1"></i> Precaución: Límite próximo.</small>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
+                        <div class="scan-flow mb-4">
+
+                            <div class="scan-step">
+                                <div class="scan-step-dot">1</div>
+                                <span class="scan-step-title">Elige el modo de registro</span>
+                                <div class="mode-range">
+                                    <div class="row g-3 align-items-end">
+                                        <div class="col-md-6">
+                                            <small class="text-muted d-block mb-2">(Recomendado: Lote a Granel)</small>
+                                            <select class="form-select shadow-sm" id="regMode" onchange="updateModeUI()">
+                                                <option value="single">Individual (1 por 1)</option>
+                                                <option value="multiple">Lote a Granel (Escaneo Rápido)</option>
+                                                <option value="range">Rango Consecutivo (Teórico)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6" id="qtyGroup" style="display: none;">
+                                            <label class="form-label fw-bold text-orange mb-2">Cantidad a generar</label>
+                                            <input type="number" class="form-control shadow-sm border-warning" name="cantidad" value="1" min="1">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="scan-step">
+                                <div class="scan-step-dot">2</div>
+                                <span class="scan-step-title">Escanea el código (UPC)</span>
+                                <div class="row align-items-end g-3">
+                                    <div class="col-12">
+                                        <!-- Hidden input para mantener compatibilidad con el backend sin mostrar el select -->
+                                    <input type="hidden" name="status_pos" value="1">
+                                    <input type="text" 
+                                            class="form-control shadow-sm" 
+                                            name="upc" 
+                                            id="inputUpc"
+                                            list="lista_upc"
+                                            placeholder="Escriba o seleccione UPC"
+                                            value="{{ upc or '' }}"
+                                            {% if surtido_finalizado %} disabled {% endif %} 
+                                            required>
+            
+                                            <datalist id="lista_upc">
+                                                {% for u in upcs_pedido %}
+                                                    <option value="{{ u.upc }}">{{ u.upc }} - Faltan {{ u.faltantes }}</option>
+                                                {% endfor %}
+                                            </datalist>
+                                        </div>
+                                    </div>
+                            </div>
+
+
+
+                            <div class="scan-step">
+                                <div class="scan-step-dot">3</div>
+
+                                <div id="singleInputContainer">
+                                    <span class="scan-step-title" id="serieLabel">Escanear los códigos de serie</span>
+                                    <input type="text" 
+                                           class="form-control form-control-lg shadow-sm border-primary" 
+                                           name="series_code" 
+                                           id="inputSerie"
+                                           placeholder="Ej:"
+                                           oninput="this.value = this.value.toUpperCase()"
+                                           {% if surtido_finalizado %} disabled {% else %} autofocus {% endif %} 
+                                           required>
+                                </div>
+
+                                <div id="multipleInputContainer" style="display: none;">
+                                    <div class="d-flex justify-content-between align-items-end mb-2">
+                                        <span class="scan-step-title mb-0">Escanea los códigos de serie</span>
+                                        <span class="badge bg-secondary rounded-pill px-3 shadow-sm" id="scanCounter">0 escaneados</span>
+                                    </div>
+                                    <textarea class="form-control form-control-lg shadow-sm border-primary text-primary fw-bold" 
+                                              name="series_code" 
+                                              id="textareaSerie" 
+                                              rows="5" 
+                                              placeholder="Usa la pistola. Cada escaneo bajará un renglón automáticamente..."
+                                              oninput="this.value = this.value.toUpperCase(); contarEscaneos();"
+                                              disabled required></textarea>
+                                    <small class="text-muted d-block mt-2"><i class="bi bi-info-circle-fill text-primary me-1"></i>Cuando termines de escanear el lote, presiona Registrar abajo.</small>
+                                </div>
+                            </div>
+
+                            <div class="scan-step">
+                                <div class="scan-step-dot"><i class="bi bi-check2" style="font-size: 0.85rem;"></i></div>
+                                <div class="d-flex align-items-start bg-light p-3 rounded-3 border">
+                                    <i class="bi bi-info-circle-fill text-secondary me-3 fs-5 mt-1"></i>
+                                    <div class="text-muted fw-semibold" style="line-height: 1.4; font-size: 0.9rem;">
+                                        Si ya terminaste de escanear o deseas guardar tu progreso, presiona Registrar abajo.
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <button type="submit" id="btnRegistrar" class="btn btn-sticky-mobile {% if es_subcaja %}btn-gradient-subcaja{% elif es_pallet %}btn-gradient-success{% else %}btn-gradient-primary{% endif %} btn-lg w-100 py-3 fw-bold shadow" {% if surtido_finalizado %} disabled {% endif %}>
+                            <i class="bi bi-qr-code-scan me-2"></i>Registrar Producto en {% if es_subcaja %}esta Sub-Caja{% elif modo_libre and es_pallet %}este Pallet{% elif modo_libre %}este Bulto{% elif es_pallet %}Pallet{% else %}Caja{% endif %}
+                        </button>
+                    </form>
+
+                    {% if modo_libre and not surtido_finalizado %}
+                        {% if es_pallet %}
+                            <div class="row mt-4 g-3">
+                                <div class="col-md-6">
+                                    <div class="card border-primary shadow-sm h-100" style="background-color: #f0f7ff; border-width: 2px;">
+                                        <div class="card-body p-4 text-center d-flex flex-column">
+                                            <h6 class="fw-bold text-primary mb-2 fs-5">
+                                                <i class="bi bi-box-seam me-2"></i>Crear Sub-Caja
+                                            </h6>
+                                            <p class="small text-muted mb-4 flex-grow-1">Abre una caja de cartón dentro de este pallet para agrupar productos pequeños.</p>
+                                            
+                                            <form action="{{ url_for('operador_pedidos.crear_subcaja_libre') }}" method="POST">
+                                                <input type="hidden" name="order_id" value="{{ order_id }}">
+                                                <input type="hidden" name="orden_surtido" value="{{ orden_surtido1 }}">
+                                                <input type="hidden" name="id_pallet_padre" value="{{ caja['id'] }}">
+                                                
+                                                {% if caja['id_catalogo_caja'] %}
+                                                    <button type="submit" class="btn btn-primary w-100 fw-bold shadow-sm py-2" style="border-radius: 10px;">
+                                                        <i class="bi bi-plus-circle-fill me-2"></i>Iniciar Caja Interna
+                                                    </button>
+                                                {% else %}
+                                                    <button type="button" class="btn btn-secondary w-100 fw-bold shadow-sm py-2" style="border-radius: 10px;" disabled>
+                                                        Selecciona el pallet arriba
+                                                    </button>
+                                                {% endif %}
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <div class="card border-success shadow-sm h-100" style="background-color: #f0fff4; border-width: 2px;">
+                                        <div class="card-body p-4 text-center d-flex flex-column">
+                                            <h6 class="fw-bold text-success mb-2 fs-5">
+                                                <i class="bi bi-truck-flatbed me-2"></i>Cerrar Pallet
+                                            </h6>
+                                            <p class="small text-muted mb-4 flex-grow-1">Cierra el pallet de forma manual si ya está físicamente lleno.</p>
+                                            
+                                            <form action="{{ url_for('operador.siguiente_bulto_libre') }}" method="POST" onsubmit="return confirm('¿Seguro que deseas cerrar este PALLET de forma anticipada?');">
+                                                <input type="hidden" name="order_id" value="{{ order_id }}">
+                                                <input type="hidden" name="orden_surtido" value="{{ orden_surtido1 }}">
+                                                <input type="hidden" name="id_pedido_caja" value="{{ caja['id'] }}">
+                                                
+                                                {% if caja['id_catalogo_caja'] %}
+                                                    <input type="hidden" name="id_catalogo_caja" value="pallet-{{ caja['id_catalogo_caja'] }}">
+                                                    <button type="submit" class="btn btn-success w-100 fw-bold shadow-sm py-2" style="border-radius: 10px;">
+                                                        <i class="bi bi-box-arrow-down me-2"></i>Cerrar Pallet
+                                                    </button>
+                                                {% else %}
+                                                    <button type="button" class="btn btn-secondary w-100 fw-bold shadow-sm py-2" style="border-radius: 10px;" disabled>
+                                                        Selecciona el pallet arriba
+                                                    </button>
+                                                {% endif %}
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="card mt-4 border-warning shadow-sm" style="background-color: #fffaf0; border-width: 2px;">
+                                <div class="card-body p-4">
+                                    <h6 class="fw-bold text-warning-emphasis d-flex align-items-center mb-2 fs-5">
+                                        <i class="bi bi-6-circle-fill me-2"></i>Cierre de Unidad
+                                    </h6>
+                                    <p class="small text-muted mb-4">
+                                        {% if caja['id_catalogo_caja'] %}
+                                            Cierra esta <strong>{{ caja['nombre_caja'] }}</strong> de forma manual solo si ya está físicamente llena. <br>
+                                            <span class="text-primary mt-2 d-block p-2 bg-primary-subtle rounded"><i class="bi bi-info-circle-fill me-1"></i><strong>Nota:</strong> El sistema la cerrará en automático cuando registres todos los productos.</span>
+                                        {% else %}
+                                            Aún no hay productos en esta caja. Comienza seleccionando un contenedor arriba.
+                                        {% endif %}
+                                    </p>
+                                    
+                                    <form action="{{ url_for('operador.siguiente_bulto_libre') }}" method="POST" onsubmit="return confirm('¿Seguro que deseas cerrar esta unidad de forma anticipada?');">
+                                        <input type="hidden" name="order_id" value="{{ order_id }}">
+                                        <input type="hidden" name="orden_surtido" value="{{ orden_surtido1 }}">
+                                        <input type="hidden" name="id_pedido_caja" value="{{ caja['id'] }}">
+                                        
+                                        {% if caja['id_catalogo_caja'] %}
+                                            <input type="hidden" name="id_catalogo_caja" value="caja-{{ caja['id_catalogo_caja'] }}">
+                                            <button type="submit" class="btn btn-warning text-dark w-100 fw-bold shadow-sm py-2" style="border-radius: 10px;">
+                                                <i class="bi bi-box-arrow-down me-2"></i>Cerrar unidad y abrir otra
+                                            </button>
+                                        {% else %}
+                                            <button type="button" class="btn btn-secondary w-100 fw-bold shadow-sm py-2" style="border-radius: 10px;" disabled>
+                                                Escanea un producto primero
+                                            </button>
+                                        {% endif %}
+                                    </form>
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                    
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm mb-4 h-100 border-0">
+                <div class="card-body p-4 text-center d-flex flex-column justify-content-center">
+                    
+                    {% if not surtido_finalizado %}
+                        <div class="mb-auto">
+                            <h6 class="text-muted fw-bold small text-uppercase tracking-wide mb-3">
+                                <i class="bi bi-bar-chart-fill me-1"></i>{% if modo_libre %}Progreso Global del Pedido{% else %}Progreso de la Unidad Actual{% endif %}
+                            </h6>
+                            
+                            <div class="d-flex justify-content-center align-items-center mb-3">
+                                <h1 class="display-2 progreso-numero fw-bolder {% if es_subcaja %}text-subcaja{% elif es_pallet %}text-success{% else %}text-primary{% endif %} mb-0" style="letter-spacing: -2px;">{{ escaneados }}</h1>
+                                <span class="fs-2 text-muted mx-2">/</span>
+                                <h2 class="text-muted fw-bold mb-0 mt-3">{{ total }}</h2>
+                            </div>
+                            
+                            {% set porcentaje = (escaneados / total * 100)|round(0) if total > 0 else 0 %}
+                            <div class="progress mb-4 shadow-sm" style="height: 24px; border-radius: 12px; background-color: #e9ecef;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated fw-bold fs-6 {% if es_subcaja %}text-white{% elif es_pallet %}bg-success{% else %}bg-primary{% endif %}" 
+                                     role="progressbar" style="width: {{ porcentaje }}%;{% if es_subcaja %} background-color: #6f42c1;{% endif %}">
+                                    {{ porcentaje }}%
+                                </div>
+                            </div>
+
+                            <div class="box-detail text-start mt-4 mb-4 shadow-sm {% if es_subcaja %}aviso-subcaja-parcial{% endif %}" {% if es_subcaja %}style="background-color: #f3ecfc; border-color: #d9c6f5;"{% elif es_pallet %}style="background-color: #f0fff4; border-color: #c6f6d5;"{% endif %}>
+                                <p class="mb-2 small fw-bold {% if es_subcaja %}text-subcaja{% elif es_pallet %}text-success{% else %}text-primary{% endif %} text-uppercase border-bottom pb-2">
+                                    <i class="bi bi-info-square-fill me-2"></i>{% if es_subcaja %}Estado de la Sub-Caja (Parcial){% elif modo_libre %}Estado del Modo Libre{% else %}Detalles Técnicos{% endif %}
+                                </p>
+                                <div class="row small text-dark g-2 mt-1">
+                                    {% if modo_libre %}
+                                        {% if caja['id_catalogo_caja'] %}
+                                            <div class="col-6"><span class="text-muted">Largo:</span> <strong class="float-end">{{ caja['largo'] }} cm</strong></div>
+                                            <div class="col-6"><span class="text-muted">Ancho:</span> <strong class="float-end">{{ caja['ancho'] }} cm</strong></div>
+                                            <div class="col-6"><span class="text-muted">Alto:</span> <strong class="float-end">{{ caja['alto'] }} cm</strong></div>
+                                            <div class="col-6"><span class="text-muted">Peso Vacio:</span> <strong class="float-end">{{ caja['peso_vacia'] }} kg</strong></div>
+                                        {% else %}
+                                            <div class="col-12 text-muted text-center py-2">Empacando de forma dinámica. Dimensiones pendientes de contenedor.</div>
+                                        {% endif %}
+                                    {% else %}
+                                        <div class="col-6"><span class="text-muted">Largo:</span> <strong class="float-end">{{ caja['largo'] }} cm</strong></div>
+                                        <div class="col-6"><span class="text-muted">Ancho:</span> <strong class="float-end">{{ caja['ancho'] }} cm</strong></div>
+                                        <div class="col-6"><span class="text-muted">Alto:</span> <strong class="float-end">{{ caja['alto'] }} cm</strong></div>
+                                        <div class="col-6"><span class="text-muted">Peso Base:</span> <strong class="float-end">{{ caja['peso_vacia'] }} kg</strong></div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-auto">
+                            <div class="alert bg-danger-subtle text-danger border border-danger fw-bold mb-4 py-2" style="border-radius: 10px;">
+                                <i class="bi bi-exclamation-circle-fill me-2"></i>Restan {{ faltantes_total }} piezas en el pedido
+                            </div>
+
+<!-- Nivel 1: Reportar Problema y Foto Rápida a la par -->
+<div class="row g-2 mb-2">
+    <div class="col-6">
+        <a href="{{ url_for('operador_incidencias.registrar_incidencias', order_id=order_id) }}" class="btn btn-outline-danger w-100 py-2 d-flex align-items-center justify-content-center gap-1 shadow-sm fw-bold small" style="border-radius: 10px;">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>Reportar Problema</span>
+        </a>
+    </div>
+    <div class="col-6">
+        <button type="button" class="btn btn-outline-info w-100 py-2 d-flex align-items-center justify-content-center gap-1 shadow-sm fw-bold small" style="border-radius: 10px;" data-bs-toggle="modal" data-bs-target="#modalEvidenciaRapida">
+            <i class="bi bi-camera-fill"></i>
+            <span>Foto Rápida</span>
+        </button>
+    </div>
+</div>
+
+<!-- Nivel 2: Solicitud de Permiso / Unidad Cerrada a ancho completo -->
+<div>
+    {% if tiene_reapertura_aprobada %}
+        <button type="button" class="btn btn-success fw-bold shadow-sm w-100 py-2" style="border-radius: 10px;" data-bs-toggle="modal" data-bs-target="#modalReabrirCaja">
+            <i class="bi bi-unlock-fill me-2"></i>Añadir a Unidad Cerrada (Aprobado)
+        </button>
+    {% elif tiene_solicitud_reapertura_pendiente %}
+        <button type="button" class="btn btn-secondary fw-bold shadow-sm w-100 py-2" style="border-radius: 10px;" disabled>
+            <i class="bi bi-hourglass-split me-2"></i>Esperando Permiso de Reapertura...
+        </button>
+    {% else %}
+        <form action="{{ url_for('operador.solicitar_reapertura') }}" method="POST">
+            <input type="hidden" name="order_id" value="{{ order_id }}">
+            <input type="hidden" name="orden_surtido" value="{{ orden_surtido1 }}">
+            <button type="submit" class="btn btn-outline-warning text-dark fw-bold shadow-sm w-100 py-2" style="border-radius: 10px;">
+                <i class="bi bi-key-fill me-2"></i>Solicitar Permiso para Unidad Cerrada
+            </button>
+        </form>
+    {% endif %}
+</div>
+
+                    {% else %}
+                        <div class="py-5">
+                            <div class="bg-success-subtle text-success rounded-circle d-inline-flex justify-content-center align-items-center mb-4" style="width: 100px; height: 100px;">
+                                <i class="bi bi-check-lg" style="font-size: 4rem;"></i>
+                            </div>
+                            <h2 class="fw-bold text-success">¡Proceso Terminado!</h2>
+                            <p class="text-muted mb-5 fs-6">Todas las unidades del plan han sido surtidas correctamente.</p>
+
+                            <div class="mt-4">
+                                {% if no_surtidos == 0 and faltantes_total == 0 %}
+                                    
+                                    {% if es_express %}
+                                        <a href="{{ url_for('operador_pedidos.cierre_express', order_id=order_id, orden_surtido=orden_surtido1) }}" class="btn btn-warning text-dark btn-lg w-100 py-3 fw-bold shadow-sm rounded-3">
+                                            <i class="bi bi-lightning-charge-fill me-2"></i>Cierre Express (Fotos y Peso)
+                                        </a>
+                                    {% else %}
+                                        <a href="{{ url_for('operador.subir_evidencia', order_id=order_id, orden_surtido=orden_surtido1) }}" class="btn btn-gradient-success btn-lg w-100 py-3 fw-bold shadow rounded-3">
+                                            <i class="bi bi-camera me-2"></i>Finalizar y Tomar Fotos
+                                        </a>
+                                        <a href="{{ url_for('operador_etiquetas.reimprimir_etiquetas_interno', order_id=order_id) }}" 
+                                                class="btn btn-outline-primary w-100 py-2 rounded-pill mt-3"
+                                                title="Imprimir etiquetas de todas las cajas"
+                                               onclick="window.open(this.href, 'EtiquetasPDF', 'width=850,height=700,toolbar=no,menubar=no,scrollbars=yes'); return false;">
+                                                <i class="bi bi-tags-fill text-primary"></i> Etiquetas Internas
+                                        </a>
+                                        <a href="{{ url_for('operador_etiquetas.reimprimir_etiquetas_externo', order_id=order_id) }}" 
+                                                class="btn btn-outline-primary w-100 py-2 rounded-pill mt-3"
+                                                title="Imprimir etiquetas de todas las cajas"
+                                               onclick="window.open(this.href, 'EtiquetasPDF', 'width=850,height=700,toolbar=no,menubar=no,scrollbars=yes'); return false;">
+                                                <i class="bi bi-tags-fill text-primary"></i> Etiquetas Externas
+                                        </a>
+                                        <a href="{{ url_for('operador_etiquetas.imprimir_pdf_orden', orden_surtido=orden_surtido1) }}" 
+                                                class="btn btn-outline-primary w-100 py-2 rounded-pill mt-3"
+                                                title="Papeleta Palet"
+                                                onclick="window.open(this.href, 'OrdenPDF', 'width=850,height=700,toolbar=no,menubar=no,scrollbars=yes'); return false;">
+                                                <i class="bi bi-file-earmark-pdf-fill text-danger"></i> Papeleta Palet
+                                        </a>                                        
+                                    {% endif %}
+                                    {% else %}
+                                    <div class="alert alert-warning small mb-3 border-warning rounded-3 text-start">
+                                        <i class="bi bi-info-circle-fill me-2 text-warning fs-5"></i> El surtido finalizó con faltantes o incidencias reportadas.
+                                    </div>
+                                    <a href="{{ url_for('operador_incidencias.registrar_incidencias', order_id=order_id) }}" class="btn btn-danger btn-lg w-100 py-3 fw-bold shadow rounded-3">
+                                        <i class="bi bi-search me-2"></i>Revisar Faltantes
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mt-2 mb-5">
+        <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-radius: 16px 16px 0 0;">
+            <h6 class="mb-0 fw-bold tracking-wide text-uppercase"><i class="bi bi-clock-history me-2"></i>Últimos Registros</h6>
+            
+            <div class="input-group input-group-sm shadow-sm" style="max-width: 250px;">
+                <span class="input-group-text bg-white border-0 text-muted"><i class="bi bi-search"></i></span>
+                <input type="text" id="buscadorTabla" class="form-control border-0" placeholder="Buscar serie o nombre...">
+            </div>
+        </div>
+        <div class="table-responsive table-custom-wrapper">
+            <table class="table table-hover table-custom mb-0 text-center align-middle bg-white">
+                <thead style="background-color: #f8f9fa;">
+                    <tr>
+                        <th class="py-3 border-bottom-0">SKU</th>
+                        <th class="py-3 border-bottom-0">UPC</th>
+                        <th class="py-3 border-bottom-0">Serie</th>
+                        <th class="py-3 border-bottom-0">Artículo</th>
+                        <th class="py-3 border-bottom-0">Contenedor</th>
+                        <th class="py-3 border-bottom-0">Estatus</th>
+                        <th class="py-3 border-bottom-0">Acción</th> 
+                    </tr>
+                </thead>
+                <tbody id="cuerpoTablaRegistros"></tbody>
+            </table>
+        <div class="card-footer bg-white py-3 border-top-0 d-flex justify-content-between align-items-center" style="border-radius: 0 0 16px 16px;" id="contenedorPaginacion" style="display: none;">
+            <small class="text-muted fw-semibold" id="infoPaginacion">Página 1 de 1</small>
+            <nav aria-label="Paginación">
+                <ul class="pagination pagination-sm mb-0 shadow-sm">
+                    <li class="page-item" id="btnPagAnterior">
+                        <a class="page-link text-primary fw-bold" href="#" style="cursor: pointer;">&laquo; Anterior</a>
+                    </li>
+                    <li class="page-item" id="btnPagSiguiente">
+                        <a class="page-link text-primary fw-bold" href="#" style="cursor: pointer;">Siguiente &raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div><div class="modal fade" id="modalInactividad" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-warning border-2 shadow-lg">
+      <div class="modal-header bg-warning text-dark">
+        <h5 class="modal-title fw-bold"><i class="bi bi-clock-history me-2"></i>Sistema Pausado</h5>
+      </div>
+      <div class="modal-body text-center py-4">
+        <i class="bi bi-hourglass-split display-1 text-warning mb-3"></i>
+        <h4 class="fw-bold">Se detectó inactividad</h4>
+        <p class="text-muted mb-0">El reloj de este pedido se ha detenido automáticamente para proteger tus métricas durante esta espera.</p>
+      </div>
+      <div class="modal-footer justify-content-center border-0 pb-4">
+        <button type="button" class="btn btn-warning btn-lg fw-bold px-5" onclick="window.reanudarReloj()">
+          <i class="bi bi-play-circle-fill me-2"></i>REANUDAR SURTIDO
+        </button>
+      </div>
+</div>
+  </div>
+</div>
+
+<!-- Modal Escáner de Emergencia -->
+<div class="modal fade" id="modalReabrirCaja" tabindex="-1" aria-hidden="true" style="z-index: 1060;">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+    <div class="modal-content border-success shadow-lg">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title fw-bold"><i class="bi bi-upc-scan me-2"></i>Escáner de Emergencia (Unidad Cerrada)</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form action="{{ url_for('operador.ejecutar_reapertura') }}" method="POST">
+          <div class="modal-body py-4 bg-light">
+            <input type="hidden" name="order_id" value="{{ order_id }}">
+            <input type="hidden" name="orden_surtido" value="{{ orden_surtido1 }}">
+            
+            <div class="row g-3">
+                <!-- Selección de caja -->
+                <div class="col-md-6">
+                    <label class="form-label fw-bold text-dark">1. ¿En qué unidad lo vas a meter?</label>
+                    <select name="id_pedido_caja" class="form-select form-select-lg border-success fw-bold text-success" required>
+                        <option value="">-- Selecciona el contenedor --</option>
+                        {% for caja_c in cajas_cerradas %}
+                            <option value="{{ caja_c.id }}">
+                                {% if caja_c.es_pallet %}Pallet{% else %}Caja{% endif %} #{{ caja_c.numero_caja }} (Contiene {{ caja_c.cantidad_actual }} piezas)
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Escaneo de UPC -->
+                <div class="col-md-6">
+                    <label class="form-label fw-bold text-dark">2. Escanea el UPC</label>
+                    <input type="text" class="form-control form-control-lg shadow-sm border-success" name="upc" list="lista_upc_modal" placeholder="Ej: 750..." required>
+                    <datalist id="lista_upc_modal">
+                        {% for u in upcs_pedido %}
+                            <option value="{{ u.upc }}">{{ u.upc }}</option>
+                        {% endfor %}
+                    </datalist>
+                </div>
+
+                <!-- Input Serie ÚNICO (Granel) -->
+                <div class="col-12 mt-4">
+                    <div class="d-flex justify-content-between align-items-end mb-2">
+                        <label class="form-label fw-bold text-dark mb-0">3. Escanea las Series (Lote a Granel)</label>
+                        <span class="badge bg-success rounded-pill px-3 py-2 shadow-sm fs-6" id="scanCounterModal">0 escaneados</span>
+                    </div>
+                    <!-- Aumentamos los rows a 10 para que sea gigante y le pusimos autofocus para que la pistola empiece a disparar de inmediato -->
+                    <textarea class="form-control border-success shadow-sm fw-bold text-success" name="series_code_multiple" id="textareaSerieModal" rows="10" placeholder="Pistolea aquí. Cada escaneo bajará un renglón automáticamente..." oninput="this.value = this.value.toUpperCase(); contarEscaneosModal();" required autofocus></textarea>
+                </div>
+            </div>
+
+          </div>
+          <div class="modal-footer border-0">
+            <button type="submit" class="btn btn-success btn-lg fw-bold px-4 py-3 w-100 shadow-sm"><i class="bi bi-check-circle-fill me-2"></i>Registrar y Volver a Cerrar</button>
+          </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Fotos Rápidas -->
+<div class="modal fade" id="modalEvidenciaRapida" tabindex="-1" aria-hidden="true" style="z-index: 1060;">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+    <div class="modal-content border-info shadow-lg">
+      <div class="modal-header bg-info text-white">
+        <h5 class="modal-title fw-bold"><i class="bi bi-camera-fill me-2"></i>Capturar Evidencia Rápida</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form action="{{ url_for('operador_pedidos.subir_evidencia_rapida') }}" method="POST" enctype="multipart/form-data">
+          <div class="modal-body py-4 bg-light">
+            <input type="hidden" name="order_id" value="{{ order_id }}">
+            <input type="hidden" name="orden_surtido" value="{{ orden_surtido1 }}">
+            
+            <div class="row g-4">
+                <!-- COLUMNA: FOTOS ANTES -->
+                <div class="col-md-6">
+                    <div class="card border-primary h-100 shadow-sm">
+                        <div class="card-header bg-primary-subtle text-primary fw-bold text-center">
+                            <i class="bi bi-box-seam me-1"></i> 1. Fotos ANTES
+                        </div>
+                        <div class="card-body text-center">
+                            <p class="small text-muted mb-3">Foto de los productos adentro de la caja abierta.</p>
+                            <!-- Input para "Antes" -->
+                            <input type="file" name="fotos_antes" id="fotosAntes" class="form-control border-primary mb-3" accept="image/*" capture="environment" multiple>
+                            <!-- Miniaturas "Antes" -->
+                            <div id="previewAntes" class="d-flex flex-wrap gap-2 justify-content-center"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLUMNA: FOTOS DESPUÉS -->
+                <div class="col-md-6">
+                    <div class="card border-success h-100 shadow-sm">
+                        <div class="card-header bg-success-subtle text-success fw-bold text-center">
+                            <i class="bi bi-box-fill me-1"></i> 2. Fotos DESPUÉS
+                        </div>
+                        <div class="card-body text-center">
+                            <p class="small text-muted mb-3">Foto del pedido ya emplayada y flejada.</p>
+                            <!-- Input para "Después" -->
+                            <input type="file" name="fotos_despues" id="fotosDespues" class="form-control border-success mb-3" accept="image/*" capture="environment" multiple>
+                            <!-- Miniaturas "Después" -->
+                            <div id="previewDespues" class="d-flex flex-wrap gap-2 justify-content-center"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+          </div>
+          <div class="modal-footer border-0 bg-white">
+            <button type="submit" class="btn btn-info text-white btn-lg fw-bold px-4 py-3 w-100 shadow-sm"><i class="bi bi-cloud-arrow-up-fill me-2"></i>Subir y Guardar en Expediente</button>
+          </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+    window.CronometroConfig = {
+        orderId: "{{ order_id | default('') }}",
+        statusPedido: "{{ status_pedido | default('') }}",
+        surtidoFinalizado: "{{ surtido_finalizado | default('False') }}" === "True",
+        startedAt: "{{ started_at | default('') }}",
+        elapsedSeconds: parseInt("{{ elapsed_seconds | default('0') }}") || 0,
+        printPdfId: "{{ print_pdf_id | default('') }}",
+        tiempoPerdido: parseInt("{{ tiempo_perdido | default('0') }}") || 0,
+        urlAjustarTiempo: "{{ url_for('operador_pedidos.ajustar_tiempo_reloj') }}",
+        tiempoLimiteMinutos: 5,
+        esGeneral: "{{ es_general | default('False') }}" === "True",
+        esSubcaja: {{ 'true' if es_subcaja else 'false' }}
+    };
+
+    window.registrosTotales = {{ registros | tojson | safe }};
+
+    window.validUPCs = new Set();
+    window.upcsFaltantes = {};
+
+    // Inyección directa y segura renglón por renglón
+    {% for u in upcs_pedido %}
+        window.validUPCs.add("{{ u.upc }}".toUpperCase().trim());
+        window.upcsFaltantes["{{ u.upc }}".toUpperCase().trim()] = parseInt("{{ u.faltantes }}") || 0;
+    {% endfor %}
+</script>
+
+<script src="{{ url_for('static', filename='js/cronometro.js') }}"></script>
+<script src="{{ url_for('static', filename='js/operadores/agregar_serie.js') }}"></script>
+<script src="{{ url_for ('static', filename='js/renovacion_token.js') }}"></script>
+<script src="{{ url_for ('static', filename='js/guardar_progreso.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

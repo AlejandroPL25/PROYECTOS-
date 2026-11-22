@@ -1,0 +1,154 @@
+/* Variables y reseteos generales */
+:root {
+    --bg-light: #f8f9fa;
+    --text-dark: #212529;
+    --primary-color: #0d6efd;
+    --hover-bg: #f1f3f5;
+}
+
+body.bg-light-custom {
+    background-color: var(--bg-light);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.fs-7 {
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+}
+
+/* Contenedor de la tabla */
+.custom-table-container {
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.table > :not(caption) > * > * {
+    padding: 1rem 0.5rem;
+    border-bottom-color: #f1f3f5;
+}
+
+.table-hover tbody tr:hover {
+    background-color: var(--hover-bg);
+    transition: background-color 0.2s ease;
+}
+
+/* Animación de aparición para las filas */
+.table-row-animate {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.table-row-animate.reveal {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Estilos de avatar y texto */
+.avatar-icon {
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #e9ecef;
+    border-radius: 50%;
+    font-size: 1.2rem;
+}
+
+.select-animate {
+    transition: all 0.3s ease;
+}
+
+.select-animate:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+}
+
+/* MODO OSCURO (Dark Mode Overrides) */
+
+body.dark-mode {
+    background-color: #121212 !important;
+    background-image: radial-gradient(#2c3e50 1px, transparent 1px) !important;
+    color: #e0e0e0 !important;
+}
+
+/* Títulos y textos principales */
+body.dark-mode .text-dark { color: #f8f9fa !important; }
+body.dark-mode .text-muted { color: #adb5bd !important; }
+body.dark-mode h1 { color: #ffffff !important; }
+
+/* Tarjetas, contenedores de tablas y botones blancos */
+body.dark-mode .bg-white,
+body.dark-mode .podium-card,
+body.dark-mode .card,
+body.dark-mode .custom-table-container,
+body.dark-mode .btn-white {
+    background-color: #1e1e1e !important;
+    border-color: #333 !important;
+    color: #e0e0e0 !important;
+}
+
+/* Selectores y fondos claros (como los avatares) */
+body.dark-mode .bg-light,
+body.dark-mode .form-select {
+    background-color: #2a2a2a !important;
+    border-color: #444 !important;
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .form-select:focus {
+    background-color: #333 !important;
+    color: #fff !important;
+}
+
+/* CORRECCIÓN DE TABLAS EN MODO OSCURO */
+
+/* 1. Contenedores y fondos generales */
+body.dark-mode .bg-white,
+body.dark-mode .bg-light,
+body.dark-mode .custom-table-container {
+    background-color: #1e1e1e !important;
+    border-color: #333 !important;
+}
+
+/* 2. Encabezados de la tabla (Letras grises claras y sin fondo blanco) */
+body.dark-mode .table thead th,
+body.dark-mode .table thead tr th,
+body.dark-mode .table thead.bg-light th {
+    background-color: transparent !important;
+    color: #adb5bd !important; 
+    border-bottom: 2px solid #333 !important;
+}
+
+/* 3. Filas de la tabla (Forzamos el fondo oscuro en los TD para vencer a Bootstrap) */
+body.dark-mode .table-row-animate,
+body.dark-mode .table-row-animate td,
+body.dark-mode .table tbody tr td {
+    background-color: #2a2a2a !important; 
+    border-color: #333 !important;
+}
+
+/* 4. Efecto Hover en las filas (Un gris un poco más claro al pasar el mouse) */
+body.dark-mode .table-row-animate:hover,
+body.dark-mode .table-row-animate:hover td,
+body.dark-mode .table-hover tbody tr:hover td {
+    background-color: #383838 !important;
+}
+
+/* 5. Círculos de los avatares para que resalten en el fondo oscuro */
+body.dark-mode .bg-light.rounded-circle,
+body.dark-mode .avatar-icon {
+    background-color: #444 !important;
+    border-color: #555 !important;
+    color: #f8f9fa !important;
+}
+
+/* 6. Asegurar que el texto principal se vea blanco */
+body.dark-mode .text-dark { 
+    color: #f8f9fa !important; 
+}
+/* Excepción: El texto "1° LUGAR" dentro de la caja dorada debe seguir siendo negro para que sea legible */
+body.dark-mode .pedestal-block .text-dark {
+    color: #212529 !important; 
+}

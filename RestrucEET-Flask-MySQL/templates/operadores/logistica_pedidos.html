@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Logística y Envíos | Dashboard TV Reactivo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        /* --- Tema y Fondo --- */
+        body { 
+            background-color: #f4f7f6; 
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            overflow: hidden; /* Oculta el scroll principal del navegador en TV */
+        }
+        
+        /* ====================================================================
+           SISTEMA DE ESCALADO REACTIVO (VW = Viewport Width / VH = Viewport Height) 
+           1vw = 1% del ancho de la pantalla. Esto hace que todo sea elástico.
+           ==================================================================== */
+        .text-tv-title { font-size: 2.2vw; }
+        .text-tv-subtitle { font-size: 1.1vw; }
+        .text-tv-header { font-size: 1vw; }
+        .text-tv-order { font-size: 1.5vw; }
+        .text-tv-client { font-size: 1.3vw; }
+        .text-tv-city { font-size: 1.3vw; line-height: 1.2; }
+        .text-tv-address { font-size: 0.9vw; }
+        .text-tv-time { font-size: 1.1vw; }
+        .icon-tv-large { font-size: 2.2vw; }
+        
+        /* Botones y Badges elásticos */
+        .badge-tv { 
+            font-size: 1.1vw; 
+            padding: 0.8vh 1.2vw !important; 
+        }
+        .btn-tv {
+            font-size: 1.2vw;
+            padding: 0.8vh 1.5vw;
+        }
+
+        /* Truncado reactivo: Limita el texto al 20% o 25% del ancho de la TV */
+        .text-truncate-client { max-width: 18vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .text-truncate-address { max-width: 25vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        /* --- Tarjeta Principal elástica --- */
+        .card-dashboard { 
+            border: none; 
+            border-radius: 1.5vw; /* Borde reactivo */
+            box-shadow: 0 1vh 3vh rgba(0,0,0,0.08); 
+            overflow: hidden;
+            height: 90vh; /* La tarjeta ocupa el 90% del alto de la pantalla */
+        }
+        
+        /* --- Estilos de la Tabla --- */
+        .table-custom thead th { 
+            background-color: #ffffff;
+            color: #6c757d;
+            font-size: 1vw;
+            text-transform: uppercase;
+            letter-spacing: 0.1vw;
+            border-bottom: 0.3vh solid #f0f2f5;
+            padding: 1.5vh 1vw;
+        }
+        .table-custom tbody tr { 
+            transition: all 0.2s ease-in-out; 
+            border-bottom: 0.2vh solid #f8f9fa;
+        }
+        .table-custom tbody tr:hover { 
+            background-color: #f8fbff; 
+            transform: translateY(-0.2vh);
+            box-shadow: 0 0.5vh 1vh rgba(0,0,0,0.05);
+        }
+        .table-custom td {
+            vertical-align: middle;
+            padding: 1.5vh 1vw; 
+        }
+
+        /* --- Contenedor de Auto-Scroll --- */
+        .scroll-container {
+            height: calc(90vh - 12vh); /* Resta el alto del encabezado de la tarjeta */
+            overflow-y: auto;
+        }
+        .scroll-container::-webkit-scrollbar { width: 0.8vw; }
+        .scroll-container::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 1vw; }
+        .scroll-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 1vw; }
+
+        /* --- Animación de Punto "En Vivo" Reactivo --- */
+        .pulse-dot-tv {
+            height: 1.2vw; 
+            width: 1.2vw; 
+            background-color: #198754; 
+            border-radius: 50%; 
+            display: inline-block;
+            animation: pulse-tv 2s infinite;
+        }
+        @keyframes pulse-tv {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 0.8vw rgba(25, 135, 84, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0); }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark shadow-sm" style="background: linear-gradient(90deg, #1a2a6c, #112b3c); height: 8vh;">
+    <div class="container-fluid px-4">
+        <span class="navbar-brand fw-bold text-tv-title d-flex align-items-center m-0">
+            <i class="bi bi-truck icon-tv-large me-3 text-info"></i> 
+            Envíos
+        </span>
+        <a href="/admin" class="btn btn-outline-light rounded-pill fw-bold btn-tv">
+            <i class="bi bi-box-arrow-right me-2"></i> Salir del Panel
+        </a>
+    </div>
+</nav>
+
+<div class="container-fluid" style="padding: 1vh 2vw;">
+    <div class="card card-dashboard">
+        
+        <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center" style="height: 12vh; padding: 0 3vw;">
+            <div>
+                <h2 class="fw-bold mb-1 text-dark text-tv-title">Pedidos Listos para Envío</h2>
+                <p class="text-muted mb-0 text-tv-subtitle">Ordenados por Código Postal y Fecha</p>
+            </div>
+            <div class="bg-success bg-opacity-10 border border-success border-opacity-25 rounded-pill d-flex align-items-center badge-tv">
+                <span class="pulse-dot-tv me-2"></span>
+                <span class="text-success fw-bold tracking-wide">ACTUALIZACIÓN EN VIVO</span>
+            </div>
+        </div>
+        
+        <div class="card-body p-0">
+            <div class="scroll-container px-3 pb-3" id="tvScrollContainer">
+                <table class="table table-custom mb-0 w-100" id="tablaPedidos">
+                    <thead class="sticky-top">
+                        <tr>
+                            <th class="ps-4">Código Postal</th>
+                            <th>Orden</th>
+                            <th>Cliente</th>
+                            <th>Destino (Ciudad, Estado)</th>
+                            <th>Fecha Sugerida</th>
+                            <th>Terminado el</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="6" class="text-center" style="padding-top: 15vh;">
+                                <div class="spinner-border text-primary border-0" style="width: 5vw; height: 5vw;" role="status">
+                                    <i class="bi bi-arrow-repeat text-primary spin-icon" style="font-size: 3vw; animation: spin 1s linear infinite;"></i>
+                                </div>
+                                <h3 class="mt-4 fw-bold text-muted text-tv-title">Sincronizando con Almacén...</h3>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function actualizarPedidos() {
+        fetch("{{ url_for('embarque.api_logistica_pedidos_data') }}")
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.querySelector('#tablaPedidos tbody');
+                tbody.innerHTML = ''; 
+                
+                if(data.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="text-center" style="padding-top: 10vh;">
+                                <div class="p-5 my-5">
+                                    <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-4" style="width: 12vw; height: 12vw;">
+                                        <i class="bi bi-box2-heart text-muted" style="font-size: 6vw;"></i>
+                                    </div>
+                                    <h2 class="fw-bold text-dark text-tv-title">No hay pedidos pendientes</h2>
+                                    <p class="text-muted text-tv-subtitle mt-2">El equipo de almacén aún no ha marcado nuevos pedidos como surtidos.</p>
+                                </div>
+                            </td>
+                        </tr>`;
+                    return;
+                }
+                
+                data.forEach(p => {
+                    const badgeFecha = p.fecha_entrega 
+                        ? `<span class="badge bg-primary bg-opacity-10 text-primary rounded-pill border border-primary border-opacity-25 badge-tv"><i class="bi bi-calendar-event me-2"></i>${p.fecha_entrega}</span>`
+                        : `<span class="badge bg-warning bg-opacity-10 text-warning rounded-pill border border-warning border-opacity-25 badge-tv"><i class="bi bi-exclamation-circle me-2"></i>Sin asignar</span>`;
+                        
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="ps-4">
+                            <span class="badge bg-dark bg-opacity-10 text-dark rounded-pill border border-dark border-opacity-25 shadow-sm badge-tv">
+                                <i class="bi bi-geo-alt-fill me-2 text-danger"></i> ${p.cp}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="font-monospace fw-bold text-dark bg-light px-2 py-1 rounded text-tv-order">#${p.orden_surtido}</span>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark text-tv-client text-truncate-client" title="${p.cliente}">${p.cliente}</div>
+                        </td>
+                        
+                        <td>
+                            <div class="fw-bold text-primary mb-1 text-uppercase text-tv-city" style="white-space: normal; word-wrap: break-word;">
+                                <i class="text-secondary"></i>${p.ciudad}, ${p.estado}
+                            </div>
+                        </td>
+                        
+                        <td>${badgeFecha}</td>
+                        <td>
+                            <div class="text-secondary fw-bold text-tv-time">
+                                <i class="bi bi-clock-history me-1"></i>${p.finished_at}
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            })
+            .catch(error => console.error("Error conectando con el servidor:", error));
+    }
+
+    // --- AUTO SCROLL INTELIGENTE PARA TV ---
+    const container = document.getElementById('tvScrollContainer');
+    let isScrollingDown = true;
+    
+    function iniciarAutoScroll() {
+        setInterval(() => {
+            // Si la tabla no necesita scroll, ignora
+            if (container.scrollHeight <= container.clientHeight) return;
+
+            if (isScrollingDown) {
+                container.scrollTop += 1; // Velocidad de bajada
+                if (container.scrollTop + container.clientHeight >= container.scrollHeight - 1) {
+                    isScrollingDown = false;
+                    setTimeout(() => {
+                        container.scrollTo({ top: 0, behavior: 'smooth' });
+                        isScrollingDown = true;
+                    }, 4000); // Espera 4 segundos al llegar abajo
+                }
+            }
+        }, 40); // 40ms = Movimiento muy fluido
+    }
+
+    // Arrancar el sistema
+    document.addEventListener("DOMContentLoaded", () => {
+        actualizarPedidos();
+        iniciarAutoScroll();
+    });
+    setInterval(actualizarPedidos, 10000);
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

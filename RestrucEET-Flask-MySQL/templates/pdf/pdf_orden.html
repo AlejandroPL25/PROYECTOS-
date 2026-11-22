@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page {
+            size: Letter landscape;
+            margin: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+        }
+
+        /* HEADER */
+        .header {
+            margin: 0;
+            padding: 0;
+            line-height: 0;
+        }
+
+        .logo-empresa {
+            max-height: 50px;
+            display: block;
+            margin: 30px auto 0;
+        }
+
+        /* LOGO CLIENTE */
+        .cliente-box {
+            margin: 5px 0;
+            height: 480px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .logo-cliente {
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+        }
+
+        /* CIUDAD (más pequeña que estado) */
+        .ciudad {
+            font-size: 40px;
+            font-weight: bold;
+            margin: 5px 0;
+            line-height: 1;
+        }
+
+        .estado {
+            font-size: 110px;
+            font-weight: bold;
+            margin: 5px 0;
+            line-height: 1;
+        }
+
+        .orden {
+            font-size: 48px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- LOGO EMPRESA -->
+    <div class="header">
+        {% if logo_empresa %}
+            <img class="logo-empresa" src="data:image/png;base64,{{ logo_empresa }}">
+        {% endif %}
+    </div>
+
+    <!-- CLIENTE LOGO -->
+    <div class="cliente-box">
+        {% if logo_cliente %}
+            <img class="logo-cliente" src="data:image/png;base64,{{ logo_cliente }}">
+        {% endif %}
+    </div>
+
+    <br>
+
+    <!-- CIUDAD -->
+    <div class="ciudad">
+        {{ ciudad }}
+    </div>
+
+    <!-- ESTADO -->
+    <div class="estado">
+        {{ estado }}
+    </div>
+
+    <!-- ORDEN -->
+    <div class="orden">
+        {{ orden_surtido }}
+    </div>
+
+</body>
+</html>

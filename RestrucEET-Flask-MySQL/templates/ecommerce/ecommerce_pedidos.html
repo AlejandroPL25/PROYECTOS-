@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pedidos Ecommerce</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/ecommerce.css') }}">
+</head>
+<body data-tienda="default">
+
+<div class="b-shell">
+
+  <aside class="b-sidebar">
+    <div class="b-sidebar__brand">
+      <span class="b-sidebar__mark"></span>
+      Panel Ecommerce
+    </div>
+
+    {% set ns = namespace(ml=0, cp=0, bl=0, ak=0, otro=0) %}
+    {% for pedido in pedidos %}
+      {% set cl = (pedido.cliente or '') | lower %}
+      {% if 'mercado libre' in cl %}{% set ns.ml = ns.ml + 1 %}
+      {% elif 'distribuidor' in cl %}{% set ns.cp = ns.cp + 1 %}
+      {% elif 'marca b' in cl %}{% set ns.bl = ns.bl + 1 %}
+      {% elif 'marca a' in cl %}{% set ns.ak = ns.ak + 1 %}
+      {% else %}{% set ns.otro = ns.otro + 1 %}{% endif %}
+    {% endfor %}
+
+    <span class="b-nav__label">Tiendas</span>
+    <ul class="b-store-list">
+      <li>
+        <button type="button" class="b-store-item is-active" data-tienda="todos">
+          <span class="b-store-item__dot" style="background:#fff;"></span> Todos
+          <span class="b-store-item__count">{{ pedidos | length }}</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="b-store-item b-tienda--mercadolibre" data-tienda="mercadolibre">
+          <span class="b-store-item__dot"></span> Mercado Libre
+          <span class="b-store-item__count">{{ ns.ml }}</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="b-store-item b-tienda--distribuidor" data-tienda="distribuidor">
+          <span class="b-store-item__dot"></span> Distribuidor
+          <span class="b-store-item__count">{{ ns.cp }}</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="b-store-item b-tienda--marca_b" data-tienda="marca_b">
+          <span class="b-store-item__dot"></span> Marca B
+          <span class="b-store-item__count">{{ ns.bl }}</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="b-store-item b-tienda--marca_a" data-tienda="marca_a">
+          <span class="b-store-item__dot"></span> Marca A
+          <span class="b-store-item__count">{{ ns.ak }}</span>
+        </button>
+      </li>
+      {% if ns.otro %}
+      <li>
+        <button type="button" class="b-store-item b-tienda--default" data-tienda="default">
+          <span class="b-store-item__dot"></span> Otros
+          <span class="b-store-item__count">{{ ns.otro }}</span>
+        </button>
+      </li>
+      {% endif %}
+    </ul>
+
+    <span class="b-sidebar__spacer"></span>
+
+    <a href="{{ url_for('logout') }}" class="b-logout">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+        <path d="M6 2H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M10.5 11.5L14 8L10.5 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M14 8H6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      Cerrar sesión
+    </a>
+  </aside>
+
+  <main class="b-main">
+    <div class="b-header">
+      <div>
+        <h1>Pedidos</h1>
+        <span class="b-header__sub">{{ pedidos | length }} pedido{{ 's' if pedidos | length != 1 else '' }} en total</span>
+      </div>
+      <div class="b-search">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <circle cx="7" cy="7" r="5.2" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M11 11L14.5 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input type="text" id="bBuscador" placeholder="Buscar por cliente, referencia o ID..." autocomplete="off">
+      </div>
+    </div>
+
+    <div class="b-grid" id="bGrid">
+      {% for pedido in pedidos %}
+      {% set cliente_lower = (pedido.cliente or '') | lower %}
+      {% if 'mercado libre' in cliente_lower %}{% set tienda = 'mercadolibre' %}{% set label = 'Mercado Libre' %}
+      {% elif 'distribuidor' in cliente_lower %}{% set tienda = 'distribuidor' %}{% set label = 'Distribuidor' %}
+      {% elif 'marca b' in cliente_lower %}{% set tienda = 'marca_b' %}{% set label = 'Marca B' %}
+      {% elif 'marca a' in cliente_lower %}{% set tienda = 'marca_a' %}{% set label = 'Marca A' %}
+      {% else %}{% set tienda = 'default' %}{% set label = 'Ecommerce' %}{% endif %}
+      <a class="b-card b-tienda--{{ tienda }}" data-tienda="{{ tienda }}" href="{{ url_for('ecommerce.ecommerce_pedidos', referencia=pedido.referencia) }}">
+        <div class="b-card__strip"></div>
+        <div class="b-card__body">
+          <div class="b-card__top">
+            <span class="b-card__tag">{{ label }}</span>
+            <span class="b-card__id">#{{ pedido.id }}</span>
+          </div>
+          <div class="b-card__cliente">{{ pedido.cliente }}</div>
+          <div class="b-card__ref">{{ pedido.referencia }}</div>
+          <div class="b-card__footer">
+            Ver detalle
+            <svg width="8" height="12" viewBox="0 0 8 14" fill="none">
+              <path d="M1 1L7 7L1 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+      </a>
+      {% else %}
+      <div class="b-empty">
+        <p class="b-empty__title">No hay pedidos por mostrar</p>
+        <p class="b-empty__sub">Cuando entren pedidos van a aparecer aquí.</p>
+      </div>
+      {% endfor %}
+      <p class="b-no-results" id="bSinResultados" hidden>No se encontraron pedidos con ese criterio.</p>
+    </div>
+
+    {% if pedidos %}
+    <div class="b-pagination">
+      <button type="button" class="b-pagination__btn" id="bBtnPrev" aria-label="Página anterior">‹</button>
+      <span class="b-pagination__info" id="bPaginacionInfo">Página 1</span>
+      <button type="button" class="b-pagination__btn" id="bBtnNext" aria-label="Página siguiente">›</button>
+    </div>
+    {% endif %}
+  </main>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/admin/Ecommerce.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detalle de pedido</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/ecommerce.css') }}">
+</head>
+
+{% set cliente_lower = (pedido.cliente or '') | lower if pedido else '' %}
+{% if 'mercado libre' in cliente_lower %}
+  {% set tienda = 'mercadolibre' %}{% set tienda_label = 'Mercado Libre' %}
+{% elif 'distribuidor' in cliente_lower %}
+  {% set tienda = 'distribuidor' %}{% set tienda_label = 'Distribuidor' %}
+{% elif 'marca b' in cliente_lower %}
+  {% set tienda = 'marca_b' %}{% set tienda_label = 'Marca B' %}
+{% elif 'marca a' in cliente_lower %}
+  {% set tienda = 'marca_a' %}{% set tienda_label = 'Marca A' %}
+{% else %}
+  {% set tienda = 'default' %}{% set tienda_label = 'Ecommerce' %}
+{% endif %}
+
+<body data-tienda="{{ tienda }}">
+
+<div class="b-shell">
+
+  <aside class="b-sidebar">
+    <div class="b-sidebar__brand">
+      <span class="b-sidebar__mark"></span>
+      Panel Ecommerce
+    </div>
+    <span class="b-sidebar__spacer"></span>
+    <a href="{{ url_for('logout') }}" class="b-logout">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+        <path d="M6 2H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M10.5 11.5L14 8L10.5 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M14 8H6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      Cerrar sesión
+    </a>
+  </aside>
+
+  <main class="b-main">
+
+    <a href="{{ url_for('ecommerce.Ecommerce_pedidos') }}" class="b-back">
+      <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
+        <path d="M7 1L1 7L7 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Volver a pedidos
+    </a>
+
+    {% if pedido %}
+    <div class="b-hero">
+      <span class="b-hero__tag">{{ tienda_label }}</span>
+      <h1>{{ pedido.cliente }}</h1>
+      <span class="b-hero__id">Pedido #{{ pedido.id }} &middot; Referencia {{ pedido.referencia }}</span>
+    </div>
+
+    <div class="b-fields">
+      <div class="b-field">
+        <span class="b-field__label">Referencia</span>
+        <span class="b-field__value">{{ pedido.referencia }}</span>
+      </div>
+      <div class="b-field">
+        <span class="b-field__label">Fecha de pedido</span>
+        <span class="b-field__value">{{ pedido.fecha_pedido | fecha_legible if pedido.fecha_pedido else '—' }}</span>
+      </div>
+      <div class="b-field">
+        <span class="b-field__label">Fecha de entrega</span>
+        <span class="b-field__value">{{ pedido.fecha_entrega | fecha_legible if pedido.fecha_entrega else '—' }}</span>
+      </div>
+      <div class="b-field">
+        <span class="b-field__label">Factura</span>
+        <span class="b-field__value">{{ pedido.factura or '—' }}</span>
+      </div>
+      <div class="b-field">
+        <span class="b-field__label">Empacador</span>
+        <span class="b-field__value">{{ pedido.operador or '—' }}</span>
+      </div>
+      <div class="b-field b-field--wide">
+        <span class="b-field__label">Dirección de envío</span>
+        <span class="b-field__value">{{ pedido.direccion_envio or '—' }}</span>
+      </div>
+    </div>
+
+    <div class="b-section">
+      <h2>Contenido del pedido</h2>
+      {% if contenido %}
+      <div class="b-table-wrap">
+        <table class="b-table">
+          <thead>
+            <tr>
+              {% for key in contenido[0].keys() %}
+              <th>{{ key.replace('_', ' ') | title }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in contenido %}
+            <tr>
+              {% for value in item.values() %}
+              <td>{{ value if value is not none else '—' }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="b-section-empty">Este pedido no tiene partidas registradas.</p>
+      {% endif %}
+    </div>
+
+    <div class="b-section">
+      <h2>Evidencias</h2>
+      {% if evidencias %}
+      <div class="b-evidencias">
+        {% for ev in evidencias %}
+        {% set ruta_web = ev.ruta_archivo.replace('\\', '/') if ev.ruta_archivo else None %}
+        {% set src = url_for('ecommerce.ver_evidencia', ruta_archivo=ruta_web) if ruta_web else None %}
+        {% set ext = (ruta_web or '') | lower %}
+        {% set nombre_descarga = ruta_web.split('/')[-1] if ruta_web else 'evidencia' %}
+        {% if ext.endswith('.pdf') %}
+        {# Los PDF se abren directo en pestaña nueva; el visor del navegador ya trae su propia opción de descarga #}
+        <a class="b-evidencia" href="{{ src }}" target="_blank" rel="noopener">
+          <div class="b-evidencia__thumb b-evidencia__thumb--file">PDF</div>
+          <span class="b-evidencia__name">Evidencia del pedido</span>
+        </a>
+        {% else %}
+        <button type="button" class="b-evidencia b-evidencia--btn" data-src="{{ src }}" data-download="{{ nombre_descarga }}">
+          <div class="b-evidencia__thumb" style="background-image:url('{{ src }}')"></div>
+          <span class="b-evidencia__name">Evidencia del pedido</span>
+          <div class="b-evidencia__dl">
+            <span class="b-evidencia__dl-btn">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M8 1V11M8 11L4 7M8 11L12 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M2 13.5H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </span>
+          </div>
+        </button>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="b-section-empty">No hay evidencias cargadas para este pedido.</p>
+      {% endif %}
+    </div>
+
+    {% else %}
+    <div class="b-empty">
+      <p class="b-empty__title">No se encontró este pedido</p>
+      <p class="b-empty__sub">Puede que haya sido eliminado o el ID no sea válido.</p>
+    </div>
+    {% endif %}
+
+  </main>
+
+</div>
+
+<!-- ============ Modal / lightbox de evidencia ============ -->
+<div class="b-lightbox" id="bLightbox" hidden>
+  <div class="b-lightbox__backdrop" data-close></div>
+  <div class="b-lightbox__panel">
+    <button type="button" class="b-lightbox__close" data-close aria-label="Cerrar">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M2 2L14 14M14 2L2 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <img class="b-lightbox__img" id="bLightboxImg" src="" alt="Evidencia del pedido">
+    <a class="b-lightbox__download" id="bLightboxDownload" href="" download>
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+        <path d="M8 1V11M8 11L4 7M8 11L12 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M2 13.5H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      Descargar evidencia
+    </a>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/admin/Ecommerce.js') }}"></script>
+</body>
+</html>

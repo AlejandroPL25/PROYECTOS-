@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Enviando a Impresora Zebra</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            text-align: center; 
+            padding-top: 50px; 
+            background-color: #f8f9fa; 
+        }
+        .card { 
+            max-width: 500px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 30px; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1); 
+        }
+        .status { 
+            font-size: 20px; 
+            font-weight: bold; 
+            margin-bottom: 20px; 
+            color: #555; 
+        }
+        .message-box {
+            font-size: 16px;
+            margin-bottom: 20px;
+            min-height: 24px;
+        }
+        .spinner { 
+            display: inline-block; 
+            width: 40px; 
+            height: 40px; 
+            border: 4px solid rgba(0, 123, 255, 0.3); 
+            border-radius: 50%; 
+            border-top-color: #007bff; 
+            animation: spin 1s ease-in-out infinite; 
+            margin-bottom: 15px;
+        }
+        .btn-volver { 
+            padding: 10px 20px; 
+            font-size: 16px; 
+            text-decoration: none; 
+            background: #007bff; 
+            color: white; 
+            border-radius: 5px; 
+            display: inline-block; 
+            margin-top: 20px; 
+            transition: background 0.3s;
+        }
+        .btn-volver:hover {
+            background: #0056b3;
+        }
+        @keyframes spin { 
+            to { transform: rotate(360deg); } 
+        }
+        .text-success { color: #28a745 !important; }
+        .text-error { color: #dc3545 !important; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div id="indicador_carga" class="spinner"></div>
+        
+        <div class="status" id="titulo_estado">Procesando etiquetas...</div>
+        <div id="mensaje_detalle" class="message-box">Enviando solicitud a la red del almacén...</div>
+        
+        <a href="{{ url_for('operador.operador_menu') }}" id="btn_volver" class="btn-volver" style="display: none;">Volver al Menú</a>
+    </div>
+
+    <script type="text/javascript">
+        window.onload = function() {
+            // ✅ Usa el order_id numérico que espera tu ruta de Flask
+            ejecutarImpresion({{ order_id }});
+        };
+
+        function ejecutarImpresion(orderId) {
+            // ✅ Hace fetch a la ruta exacta: /operador/api/reimprimir_etiquetas/externo/<int:order_id>
+            fetch(`/operador/api/reimprimir_etiquetas/externo/${orderId}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('indicador_carga').style.display = 'none';
+                    document.getElementById('btn_volver').style.display = 'inline-block';
+
+                    let titulo = document.getElementById('titulo_estado');
+                    let detalle = document.getElementById('mensaje_detalle');
+
+                    if (data.status === "success") {
+                        titulo.innerHTML = "¡Impresión Exitosa!";
+                        titulo.className = "status text-success";
+                        detalle.innerHTML = data.message;
+                    } else {
+                        titulo.innerHTML = "Error de Impresión";
+                        titulo.className = "status text-error";
+                        detalle.innerHTML = data.message;
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('indicador_carga').style.display = 'none';
+                    document.getElementById('btn_volver').style.display = 'inline-block';
+                    
+                    let titulo = document.getElementById('titulo_estado');
+                    titulo.innerHTML = "Error del Sistema";
+                    titulo.className = "status text-error";
+                    
+                    document.getElementById('mensaje_detalle').innerHTML = "No se pudo comunicar con el servidor principal.";
+                    console.error("Error en Fetch:", error);
+                });
+        }
+    </script>
+
+</body>
+</html>

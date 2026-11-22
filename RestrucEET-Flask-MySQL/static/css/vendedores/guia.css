@@ -1,0 +1,55 @@
+ @keyframes spin { to { transform: rotate(360deg); } }
+
+  .guia-page { max-width: 640px; margin: 0 auto; padding: 0 20px 60px; }
+
+  .guia-status-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700; letter-spacing: .02em;
+    padding: 8px 14px; border-radius: 999px; text-transform: uppercase;
+  }
+  .guia-status-pill--en_bodega   { background:#eef1ff; color:#4453ff; }
+  .guia-status-pill--en_camino   { background:#fff4e5; color:#b26a00; }
+  .guia-status-pill--entregado   { background:#e6f7ec; color:#16a34a; }
+  .guia-status-pill--incidencia  { background:#fdecea; color:#c0392b; }
+  .guia-status-pill--cancelado   { background:#f1f1f1; color:#666; }
+  .guia-status-pill--desconocido { background:#f1f1f1; color:#666; }
+
+  .guia-meta-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px; margin-top: 22px;
+  }
+  .guia-meta-item {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 14px 16px; border-radius: 10px;
+    background: #fafbff; border: 1px solid #eceffa;
+  }
+  .guia-meta-item__label {
+    font-size: 11.5px; font-weight: 600; letter-spacing: .03em;
+    text-transform: uppercase; color: var(--text-faint,#9aa1b5);
+  }
+  .guia-meta-item__value { font-size: 14.5px; font-weight: 500; color: var(--text-dark,#1c2233); }
+.guia-caja-block {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.guia-caja-block__head {
+  background: #f8fafc;
+  padding: 8px 12px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.guia-caja-block__items {
+  padding: 8px 12px;
+}
+.guia-caja-block__item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 4px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+.guia-caja-block__item:last-child {
+  border-bottom: none;
+}

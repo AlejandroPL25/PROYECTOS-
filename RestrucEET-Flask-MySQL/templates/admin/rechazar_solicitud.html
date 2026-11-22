@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Rechazar Solicitud</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container mt-5">
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h4 class="card-title mb-4">Rechazar Solicitud #{{ solicitud_id }}</h4>
+            <form method="POST" action="{{ url_for('admin_soli_rs.procesar_rechazo') }}">
+                <input type="hidden" name="solicitud_id" value="{{ solicitud_id }}">
+                <input type="hidden" name="order_id" value="{{ order_id }}">
+                
+                <div class="mb-3">
+                    <label for="comentario" class="form-label">Comentario</label>
+                    <textarea class="form-control" id="comentario" name="comentario" rows="4" required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-danger">Rechazar Solicitud</button>
+                <a href="{{ url_for('admin_bp.admin_menu') }}" class="btn btn-secondary">Cancelar</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/renovacion_token.js') }}"></script> 
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

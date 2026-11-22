@@ -1,0 +1,85 @@
+.body-buscar { 
+    background-color: #f8f9fa; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    height: 100vh; 
+    margin: 0; 
+}
+
+.search-card { 
+    width: 100%; 
+    max-width: 400px; 
+    padding: 20px; 
+    border-radius: 15px; 
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
+    background: white; 
+}
+
+:root { 
+    --primary-dark: #2c3e50; 
+    --accent-blue: #3498db; 
+}
+
+body { 
+    background-color: #f4f7f6; 
+    font-family: 'Segoe UI', sans-serif; 
+}
+
+/* Estilo para tarjetas móviles */
+.mobile-card { 
+    border: none; 
+    border-radius: 12px; 
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05); 
+    margin-bottom: 1rem; 
+}
+
+/* Banner de totales */
+.stats-banner { 
+    background: var(--primary-dark); 
+    color: white; 
+    border-radius: 12px; 
+    padding: 15px; 
+    margin-bottom: 20px; 
+}
+
+/* Acordeones para bultos */
+.accordion-button:not(.collapsed) { 
+    background-color: #e7f1ff; 
+    color: #0d6efd; 
+    box-shadow: none; 
+}
+
+.bulto-icon { 
+    width: 35px; 
+    height: 35px; 
+    display: inline-flex; 
+    align-items: center; 
+    justify-content: center; 
+    border-radius: 8px; 
+    margin-right: 10px; 
+}
+
+/* Zona de Firma */
+.signature-area { 
+    background: #fff; 
+    border: 2px solid #dee2e6; 
+    border-radius: 10px; 
+    overflow: hidden; 
+    position: relative; 
+}
+
+canvas { 
+    display: block; 
+    background: #fff; 
+    touch-action: none; 
+    cursor: crosshair; 
+}
+
+/* Botones grandes para pulgares */
+.btn-lg-mobile { 
+    padding: 15px; 
+    font-weight: bold; 
+    border-radius: 10px; 
+    font-size: 1.1rem; 
+}

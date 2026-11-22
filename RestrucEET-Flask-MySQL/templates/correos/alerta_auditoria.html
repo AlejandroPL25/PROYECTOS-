@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f5f9" style="padding: 40px 20px;">
+        <tr>
+            <td align="center">
+                <!-- Tarjeta Principal -->
+                <table width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05); max-width: 600px; width: 100%;">
+                    
+                    <!-- Encabezado Corporativo -->
+                    <tr>
+                        <td bgcolor="#0f172a" style="padding: 30px 40px; text-align: center;">
+                            <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 600; letter-spacing: 1px;">RESTRUCEET <span style="color: #64748b; font-weight: 400;">| CENTRO DE MANDO</span></h1>
+                        </td>
+                    </tr>
+
+                    <!-- Cuerpo del Correo -->
+                    <tr>
+                        <td style="padding: 40px;">
+                            <div style="display: inline-block; background-color: #fff7ed; border: 1px solid #fed7aa; color: #c2410c; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; text-transform: uppercase; margin-bottom: 20px;">
+                                ⚠️ Modificación de Inventario
+                            </div>
+
+                            <h2 style="margin: 0 0 15px 0; color: #0f172a; font-size: 22px;">Ajuste en Orden #{{ orden_surtido }}</h2>
+                            <p style="margin: 0 0 30px 0; color: #475569; font-size: 15px; line-height: 1.6;">
+                                El sistema ha detectado y registrado un ajuste negativo en las cantidades esperadas durante el proceso de auditoría de empaque.
+                            </p>
+
+                            <!-- Bloque de Detalles -->
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f8fafc" style="border-radius: 8px; margin-bottom: 30px;">
+                                <tr>
+                                    <td style="padding: 20px;">
+                                        <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                            <tr>
+                                                <td style="padding-bottom: 10px; font-size: 14px;">
+                                                    <span style="color: #64748b; text-transform: uppercase; font-size: 12px; font-weight: bold;">Auditor Responsable</span><br>
+                                                    <strong style="color: #0f172a; font-size: 15px;">{{ auditor_nombre }}</strong>
+                                                </td>
+                                                <td style="padding-bottom: 10px; font-size: 14px; text-align: right;">
+                                                    <span style="color: #64748b; text-transform: uppercase; font-size: 12px; font-weight: bold;">Fecha del Reporte</span><br>
+                                                    <strong style="color: #0f172a; font-size: 15px;">{{ fecha_reporte }}</strong>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td colspan="2" style="padding-top: 15px; border-top: 1px solid #e2e8f0;">
+                                                    <span style="color: #64748b; text-transform: uppercase; font-size: 12px; font-weight: bold;">Motivo Declarado</span><br>
+                                                    <p style="margin: 5px 0 0 0; color: #1e293b; font-size: 14px; font-style: italic;">"{{ motivo }}"</p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Tabla de SKUs Modificados con Jinja2 -->
+                            <h3 style="margin: 0 0 15px 0; color: #0f172a; font-size: 16px;">Resumen de Artículos Afectados</h3>
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; border-collapse: separate; border-spacing: 0;">
+                                <thead>
+                                    <tr bgcolor="#f8fafc">
+                                        <th style="padding: 12px 15px; text-align: left; font-size: 12px; color: #64748b; text-transform: uppercase; border-bottom: 2px solid #e2e8f0;">SKU</th>
+                                        <th style="padding: 12px 15px; text-align: left; font-size: 12px; color: #64748b; text-transform: uppercase; border-bottom: 2px solid #e2e8f0;">Descripción</th>
+                                        <th style="padding: 12px 15px; text-align: center; font-size: 12px; color: #64748b; text-transform: uppercase; border-bottom: 2px solid #e2e8f0;">Antes</th>
+                                        <th style="padding: 12px 15px; text-align: center; font-size: 12px; color: #64748b; text-transform: uppercase; border-bottom: 2px solid #e2e8f0;">Actual</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for cambio in lista_cambios %}
+                                    <tr>
+                                        <td style="padding: 14px 15px; border-bottom: 1px solid #e2e8f0; font-family: Consolas, monospace; color: #475569; font-size: 13px; white-space: nowrap;">{{ cambio.sku }}</td>
+                                        <td style="padding: 14px 15px; border-bottom: 1px solid #e2e8f0; color: #1e293b; font-size: 14px;">{{ cambio.descripcion }}</td>
+                                        <td style="padding: 14px 15px; border-bottom: 1px solid #e2e8f0; text-align: center; color: #64748b; font-size: 14px;">{{ cambio.antes }}</td>
+                                        <td style="padding: 14px 15px; border-bottom: 1px solid #e2e8f0; text-align: center; color: #dc2626; font-weight: bold; background-color: #fef2f2; font-size: 14px;">{{ cambio.despues }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </td>
+                    </tr>
+                    <!-- Pie de página -->
+                    <tr>
+                        <td bgcolor="#f8fafc" style="padding: 20px 40px; text-align: center; border-top: 1px solid #e2e8f0;">
+                            <p style="margin: 0; color: #94a3b8; font-size: 12px; line-height: 1.5;">
+                                Este es un mensaje generado automáticamente por el sistema logístico.<br>
+                                Si requiere más detalles, consulte el expediente en el panel de administradores o vendedores.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+
+                <table width="600" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                        <td style="padding: 20px 0; text-align: center;">
+                            <p style="margin: 0; color: #94a3b8; font-size: 12px;">© {{ anio_actual }} Logística & Empaque. Todos los derechos reservados.</p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

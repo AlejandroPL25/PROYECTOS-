@@ -1,0 +1,114 @@
+/* FONDO Y TIPOGRAFÍA GENERAL */
+body { 
+    background-color: #f4f6f9; 
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* MINI-HERO Y CONTENEDOR FLOTANTE */
+.mini-hero {
+    background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+    padding: 3rem 0 4rem 0;
+    border-bottom-left-radius: 1.5rem;
+    border-bottom-right-radius: 1.5rem;
+    box-shadow: 0 10px 20px rgba(13, 110, 253, 0.1);
+}
+
+.floating-container {
+    margin-top: -3.5rem;
+    position: relative;
+    z-index: 2;
+}
+
+/* BUSCADOR FLOTANTE */
+.search-bar { 
+    border-radius: 50rem; 
+    border: none; 
+    padding: 0.2rem; 
+}
+.search-bar .form-control:focus { 
+    box-shadow: none; 
+}
+.search-bar .input-group-text, .search-bar .form-control {
+    transition: background-color 0.3s ease;
+}
+
+/* TARJETAS DEL ÁLBUM */
+.album-card {
+    cursor: pointer;
+    transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.4s ease;
+}
+.album-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.12) !important;
+}
+
+/* Contenedor de la Portada */
+.album-cover-container {
+    height: 180px;
+    overflow: hidden;
+}
+
+.album-cover-container img {
+    transition: transform 0.6s ease;
+}
+
+/* Efecto de Zoom al pasar el ratón */
+.album-card:hover .album-cover-container img {
+    transform: scale(1.08);
+}
+
+/* Capa azul de "Reproducir" oculta por defecto */
+.album-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(13, 110, 253, 0.6);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 10;
+}
+.album-card:hover .album-overlay {
+    opacity: 1;
+}
+
+/* UTILIDADES LIGHTBOX */
+.z-index-3 { z-index: 3; }
+.shadow-text { text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+
+/* ANIMACIONES SUAVES Y RELAJADAS */
+.animate-ui {
+    opacity: 0; 
+    transform: translateY(15px);
+    will-change: transform, opacity;
+}
+
+/* La animación se dispara mediante Javascript */
+.animate-in {
+    animation: slideUpFade 0.8s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+@keyframes slideUpFade {
+    to { 
+        opacity: 1; 
+        transform: translateY(0); 
+    }
+}
+
+/* AJUSTE PARA EL TAMAÑO DE LAS IMÁGENES DEL CARRUSEL */
+.carousel-item img {
+    max-height: 65vh; /* Restringe la altura máxima de la foto */
+    width: auto;      /* Mantiene la proporción */
+    max-width: 100%;  /* Evita que se salga por los lados */
+    margin: 0 auto;   /* Centra la imagen */
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+/* Efecto hover sutil para el botón de descarga */
+#btnDescargarFoto {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+#btnDescargarFoto:hover {
+    transform: scale(1.05);
+    box-shadow: 0 5px 15px rgba(13, 202, 240, 0.4) !important;
+}

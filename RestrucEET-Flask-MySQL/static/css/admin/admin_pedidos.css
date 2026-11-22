@@ -1,0 +1,63 @@
+body { background-color: #f4f6f9; font-size: 0.9rem; }
+        
+/* Mini-Hero para vistas interiores */
+.mini-hero {
+    background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+    padding: 3rem 0 4rem 0;
+    border-bottom-left-radius: 1.5rem;
+    border-bottom-right-radius: 1.5rem;
+    box-shadow: 0 10px 20px rgba(13, 110, 253, 0.1);
+}
+        
+/* Contenedor flotante que sube sobre el hero */
+.floating-container {
+    margin-top: -3.5rem;
+    position: relative;
+    z-index: 2;
+}
+
+.table-container {
+    background: white; 
+    border-radius: 16px; 
+    overflow: hidden; 
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); 
+}
+        
+.table thead th { 
+    background-color: #f8f9fa; 
+    color: #6c757d; 
+    font-weight: 700; 
+    text-transform: uppercase; 
+    font-size: 0.75rem; 
+    letter-spacing: 0.5px; 
+    border-bottom: 2px solid #e9ecef;
+    padding: 1rem; 
+}
+        
+.table tbody td { padding: 1rem; border-bottom: 1px solid #f1f1f1; vertical-align: middle; }
+        
+.badge { font-weight: 600; padding: 0.5em 0.8em; border-radius: 8px; letter-spacing: 0.3px; }
+        
+/* Botones de acción elegantes */
+.btn-action { 
+    width: 36px; height: 36px; 
+    display: inline-flex; align-items: center; justify-content: center; 
+    border-radius: 10px; 
+    transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1); 
+    border: none;
+}
+.btn-action:hover { transform: translateY(-3px); box-shadow: 0 5px 10px rgba(0,0,0,0.1); }
+        
+.order-id { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; font-weight: 800; color: #0d6efd; font-size: 1rem; }
+        
+/* Barra de búsqueda integrada */
+.search-bar { border-radius: 50rem; border: none; padding: 0.2rem; }
+.search-bar .form-control:focus { box-shadow: none; }
+        
+/* Animación para las filas */
+.animate-row {
+    opacity: 0;
+    transform: translateY(15px);
+    animation: fadeInUpRow 0.4s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+@keyframes fadeInUpRow { to { opacity: 1; transform: translateY(0); } }

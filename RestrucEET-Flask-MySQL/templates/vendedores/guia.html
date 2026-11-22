@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tracking de guía</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/vendedores/vendedores.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/vendedores/guia.css') }}">
+
+</head>
+<body>
+<div class="app">
+  <header class="search-bar">
+    <div class="search-bar__brand">
+      <span class="search-bar__logo">◈</span>
+      <span class="search-bar__title">Tracking de guía</span>
+    </div>
+    <a id="backLink" class="btn-outline" href="{{ url_vendedores }}">← Volver a la orden</a>
+  </header>
+
+  <main class="guia-page">
+    <section id="loadingState" class="empty-state">
+      <div class="empty-state__mark" style="animation:spin 1s linear infinite;display:inline-block;">⟳</div>
+      <p class="empty-state__title">Consultando tracking…</p>
+    </section>
+
+    <section id="notFound" class="empty-state" hidden>
+      <div class="empty-state__mark">∅</div>
+      <p class="empty-state__title" id="notFoundMsg">No encontramos tracking para esta guía</p>
+    </section>
+
+    <section id="guiaDetail" class="card" hidden>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <span id="proveedorBadge" style="font-size:11px;font-weight:600;letter-spacing:.04em;padding:3px 8px;border-radius:6px;background:var(--accent-soft,#eef1ff);color:var(--accent,#4453ff);text-transform:uppercase;"></span>
+        <span id="guiaNumero" style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text-faint,#9aa1b5);"></span>
+      </div>
+
+      <h1 id="guiaTitulo" style="font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;margin:14px 0 6px;"></h1>
+
+      <span id="guiaStatusPill" class="guia-status-pill"></span>
+
+      <div id="guiaMetaGrid" class="guia-meta-grid"></div>
+
+      <h2 style="font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;margin:20px 0 10px;">📦 Contenido</h2>
+      <div id="guiaContenido"></div>
+    </section>
+  </main>
+</div>
+<script>
+  window.APP_URLS = {
+    vendedores: "{{ url_vendedores }}"
+  };
+</script>
+<script src="{{ url_for('static', filename='js/vendedores/guia.js') }}"></script>
+</body>
+</html>

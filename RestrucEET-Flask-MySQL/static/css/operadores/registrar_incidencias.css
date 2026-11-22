@@ -1,0 +1,41 @@
+body { 
+    background-color: #f8f9fa; 
+}
+
+.navbar { 
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+}
+
+.card-incident { 
+    border: none; 
+    border-radius: 15px; 
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08); 
+}
+
+.section-header { 
+    border-left: 4px solid #dc3545; 
+    padding-left: 15px; 
+    margin-bottom: 20px; 
+}
+
+.form-label { 
+    font-weight: 600; 
+    font-size: 0.9rem; 
+    color: #495057; 
+}
+
+.btn-register { 
+    padding: 12px; 
+    border-radius: 10px; 
+    font-weight: 600; 
+    transition: all 0.3s; 
+}
+.btn-register:hover { 
+    transform: translateY(-2px); 
+    box-shadow: 0 5px 15px rgba(220, 53, 69, 0.3); 
+}
+.alert-warning-custom { 
+    background-color: #fff3cd; 
+    border-left: 4px solid #ffc107; 
+    color: #856404; 
+}

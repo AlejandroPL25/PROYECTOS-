@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Detalle de incidencia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/vendedores/vendedores.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/vendedores/incidencias.css') }}">
+
+</head>
+<body>
+<div class="app">
+  <header class="search-bar">
+    <div class="search-bar__brand">
+      <span class="search-bar__logo">◈</span>
+      <span class="search-bar__title">Detalle de incidencia</span>
+    </div>
+    <a id="backLink" class="btn-outline" href="vendedores.html">← Volver a la orden</a>
+  </header>
+
+  <main class="incidencia-page">
+    <section id="loadingState" class="empty-state">
+      <div class="empty-state__mark" style="animation:spin 1s linear infinite;display:inline-block;">⟳</div>
+      <p class="empty-state__title">Cargando incidencia…</p>
+    </section>
+
+    <section id="notFound" class="empty-state" hidden>
+      <div class="empty-state__mark">∅</div>
+      <p class="empty-state__title">No encontramos esa incidencia</p>
+    </section>
+
+    <section id="incidentDetail" class="card incidencia-hero" hidden>
+      <div class="incidencia-hero__top">
+        <span id="incOrigenBadge" class="incidencia-origen-badge"></span>
+        <span id="incId" class="incidencia-id"></span>
+      </div>
+
+      <h1 id="incTipo" class="incidencia-tipo"></h1>
+      <div id="incDescripcion" class="incidencia-descripcion"></div>
+
+      <div id="incMetaGrid" class="incidencia-meta-grid"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+  window.APP_URLS = {
+    vendedores: "{{ url_vendedores }}"
+  };
+</script>
+<script src="{{ url_for('static', filename='js/vendedores/incidencias.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+/* FONDO Y TIPOGRAFÍA */
+body { 
+    background-color: #f4f6f9; 
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* SIDEBAR FLOTANTE */
+.sticky-sidebar { 
+    position: sticky; 
+    top: 85px; /* Altura del Navbar + pequeño margen */
+    z-index: 10;
+}
+
+/* ETIQUETAS DE LA BARRA LATERAL */
+.info-group {
+    display: flex;
+    flex-direction: column;
+}
+.info-label { 
+    font-size: 0.7rem; 
+    text-transform: uppercase; 
+    letter-spacing: 0.8px;
+    color: #6c757d; 
+    font-weight: 700; 
+    margin-bottom: 4px; 
+}
+.info-value { 
+    font-size: 1rem; 
+    color: #212529; 
+}
+
+/* UTILIDADES Y EFECTOS */
+.letter-spacing-1 { letter-spacing: 1px; }
+.transition-200 { transition: background-color 0.2s ease; }
+.hover-bg-light:hover { background-color: #f8f9fa; }
+.border-transparent { border-color: transparent !important; }
+
+/* TABLAS LIMPIAS */
+.table thead th { 
+    font-size: 0.75rem; 
+    text-transform: uppercase; 
+    letter-spacing: 0.5px; 
+    border-bottom: 2px solid #e9ecef !important;
+}
+
+/* BADGES PERSONALIZADOS */
+.badge { letter-spacing: 0.3px; }
+
+/* EFECTOS DE ANIMACIÓN AL CARGAR LA PÁGINA Y HACER SCROLL */
+.animate-slide-up {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.6s cubic-bezier(0.25, 0.8, 0.25, 1), 
+                transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+    will-change: opacity, transform;
+}
+
+/* La clase .visible la agregará Javascript dinámicamente */
+.animate-slide-up.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Efecto de pulso suave para el cronómetro mientras está en curso */
+@keyframes pulse-soft {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+}
+.pulse-active {
+    animation: pulse-soft 2s infinite ease-in-out;
+}
