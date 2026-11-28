@@ -1,0 +1,8 @@
+pyspark==3.5.*
+pandas
+numpy
+matplotlib
+scipy
+setuptools
+notebook
+ipykernel
