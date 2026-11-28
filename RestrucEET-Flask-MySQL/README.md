@@ -19,6 +19,7 @@ reportes para administradores y vendedores.
 | **Panel de administración** | Administradores | Pedidos por sucursal, evidencias, incidencias, reportes de tiempos y productividad, ranking de operadores (podio) |
 | **Portal de vendedores** | Vendedores | Buscador de órdenes con línea de tiempo del pedido, contenido por caja, series, evidencias, incidencias y exportación a Excel |
 | **E-commerce** | Administradores de e-commerce | Pedidos de tiendas en línea agrupados por canal |
+| **Asistente de ayuda con IA** | Todos los usuarios internos | Chat dentro de cada pantalla que explica cómo usar el sistema y consulta en qué paso va un pedido, respetando rol y sucursal ([detalle](#asistente-de-ayuda-con-ia)) |
 
 ## Stack
 
@@ -27,6 +28,7 @@ reportes para administradores y vendedores.
 - **Frontend:** plantillas Jinja2, Bootstrap 5 / Tailwind, JavaScript sin framework
 - **Documentos:** WeasyPrint y wkhtmltopdf (PDF), QR, etiquetas ZPL para impresoras Zebra, OpenPyXL (Excel)
 - **Integraciones:** APIs de rastreo de paqueterías, SMTP para alertas
+- **IA:** API de Claude (Anthropic) con *tool use* y *prompt caching* para el asistente de ayuda
 
 ## Arquitectura
 
@@ -82,6 +84,45 @@ entregas = sp_todos(cursor, 'sp_listar_entregas_sucursal', [sucursal])
 - Credenciales y llaves solo por variables de entorno (`.env.example` documenta todas).
 - Refresh tokens cifrados en la base de datos.
 
+## Asistente de ayuda con IA
+
+Cada pantalla interna muestra un botón **?** que abre un chat. Operadores, choferes y administradores
+preguntan en lenguaje natural ("¿por qué no puedo surtir?", "¿en qué paso va el 90001?") y reciben los
+pasos exactos con los nombres de los botones del sistema.
+
+```mermaid
+flowchart LR
+    U[Usuario en una pantalla] --> W[Widget JS]
+    W -->|pregunta + pantalla actual| API["/asistente/api/preguntar"]
+    API --> CTX[Contexto: rol y sucursal]
+    CTX --> M[Motor de conversación]
+    M -->|manual del rol + herramientas| C[API de Claude]
+    C -->|tool_use| H[Herramientas de solo lectura]
+    H -->|SPs con filtro de sucursal| DB[(MySQL)]
+    H -->|tool_result| C
+    C -->|respuesta| M
+    M --> B[(Bitácora)]
+    M --> W
+```
+
+- **Conocimiento por rol:** `routes/asistente/conocimiento/` tiene un manual para operador, chofer y
+  administrador, escrito a partir del código real. Solo se envía el del rol de quien pregunta, y se
+  marca con `cache_control` para reutilizarlo entre preguntas (menor costo y latencia).
+- **Datos en vivo con *tool use*:** el modelo puede llamar `consultar_pedido`, `resumen_mis_pedidos`
+  (operador) o `resumen_operacion` (admin). Cada herramienta ejecuta un procedimiento almacenado de
+  solo lectura y traduce los indicadores del pedido al **siguiente paso** con la misma lógica que usa
+  el sistema al presionar Surtir o Retomar.
+- **Permisos:** las herramientas se filtran por rol; un chofer solo ve las órdenes que tiene
+  asignadas y con menos campos; un administrador solo ve los pedidos de su sucursal. El asistente no
+  modifica nada.
+- **Seguridad:** límite de 8 preguntas por minuto por usuario, preguntas de hasta 1000 caracteres,
+  los resultados de las herramientas se tratan como datos y no como instrucciones, y la respuesta se
+  muestra escapando el HTML.
+- **Bitácora:** cada pregunta queda registrada (`asistente_consultas`) y el administrador la consulta
+  en *Ayuda y Capacitación* para detectar qué procesos generan más dudas.
+- **Opcional:** sin `ANTHROPIC_API_KEY` el botón no aparece y el resto del sistema funciona igual. El
+  modelo se configura con `ASISTENTE_MODELO` (por defecto `claude-haiku-5-5`).
+
 ## Estructura
 
 ```
@@ -91,6 +132,7 @@ entregas = sp_todos(cursor, 'sp_listar_entregas_sucursal', [sucursal])
 │   ├── operadores/         # Surtido, cajas, etiquetas, incidencias, podio
 │   ├── embarque/           # Logística, envíos, tracking de paqueterías
 │   ├── choferes/           # Entregas locales
+│   ├── asistente/          # Asistente con IA: rutas, motor de conversación y manuales por rol
 │   └── vendedores/         # Portal de seguimiento para vendedores
 ├── db/
 │   ├── db.py               # Conexión y helpers de procedimientos almacenados
@@ -157,5 +199,6 @@ TEST_DB_PASSWORD=<password de root> pytest
 ```
 
 Cubren los procedimientos almacenados (filtros por sucursal, búsqueda de tracking, validación de
-series, escrituras), el login con hash y la redirección por rol, y que las pantallas principales y
-los PDFs se generen sin errores.
+series, escrituras), el login con hash y la redirección por rol, que las pantallas principales y
+los PDFs se generen sin errores, y el asistente de IA con un cliente simulado (sin gastar créditos):
+llamadas a herramientas, restricciones por rol y sucursal, límite de uso, bitácora e inyección del widget.

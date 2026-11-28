@@ -946,6 +946,119 @@ END
 $$
 DELIMITER ;
 
+-- sp_asistente_consultar_pedido.sql
+DELIMITER $$
+DROP PROCEDURE IF EXISTS `sp_asistente_consultar_pedido`$$
+-- Estado detallado de un pedido para el asistente de ayuda (respeta la sucursal).
+CREATE PROCEDURE `sp_asistente_consultar_pedido`(IN p_orden_surtido VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, IN p_sucursal VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci)
+BEGIN
+    -- Radiografía de un pedido para que el asistente explique en qué paso va y qué falta.
+    -- Respeta la misma regla de sucursal que el resto del sistema.
+    SELECT o.id, o.orden_surtido, o.cliente, o.referencia, o.status, o.auditado, o.tipo_origen,
+           o.grupo_almacen, o.fecha_pedido, o.started_at, o.finished_at, o.fecha_entrega,
+           CONCAT_WS(' ', op.nombre, op.apellido) AS empacador,
+           (SELECT IFNULL(SUM(c.amount), 0) FROM content c WHERE c.id_order = o.id) AS piezas_totales,
+           (SELECT COUNT(*) FROM registration r
+             WHERE r.order_id = o.id AND r.status = 'Surtido') AS piezas_escaneadas,
+           (SELECT COUNT(*) FROM pedido_cajas_surtido p WHERE p.id_order = o.id) AS cajas_total,
+           (SELECT COUNT(*) FROM pedido_cajas_surtido p
+             WHERE p.id_order = o.id AND p.estado IN ('ABIERTA', 'PENDIENTE')
+               AND p.total_esperado > 0) AS cajas_abiertas,
+           (SELECT COUNT(*) FROM pedido_cajas_surtido p
+             WHERE p.id_order = o.id AND p.estado <> 'VALIDADA'
+               AND EXISTS (SELECT 1 FROM registration r WHERE r.id_pedido_caja = p.id)) AS cajas_sin_validar_peso,
+           (SELECT COUNT(*) FROM evidencias_pedido e
+             WHERE e.order_id = o.id AND e.tipo = 'ANTES_PESO') AS fotos_antes,
+           (SELECT COUNT(*) FROM evidencias_pedido e
+             WHERE e.order_id = o.id AND e.tipo = 'DESPUES_PESO') AS fotos_despues,
+           (SELECT COUNT(*) FROM solicitudes_autorizacion s
+             WHERE s.order_id = o.id AND s.estado = 'Pendiente') AS solicitudes_pendientes,
+           (SELECT COUNT(*) FROM order_incidencias i WHERE i.order_id = o.id) AS incidencias,
+           (SELECT e.paqueteria FROM envios e WHERE e.orden_surtido = o.orden_surtido LIMIT 1) AS paqueteria
+    FROM orders o
+    LEFT JOIN operadores op ON op.id = o.id_operador
+    WHERE o.orden_surtido = p_orden_surtido
+      AND (
+            UPPER(TRIM(p_sucursal)) = 'TODAS'
+         OR (UPPER(TRIM(p_sucursal)) = 'CDMX'
+             AND UPPER(IFNULL(o.grupo_almacen, '')) = 'ALMACENES MEXICO')
+         OR (UPPER(TRIM(p_sucursal)) NOT IN ('TODAS', 'CDMX')
+             AND UPPER(IFNULL(o.grupo_almacen, '')) <> 'ALMACENES MEXICO')
+      )
+    LIMIT 1;
+END
+$$
+DELIMITER ;
+
+-- sp_asistente_listar_consultas.sql
+DELIMITER $$
+DROP PROCEDURE IF EXISTS `sp_asistente_listar_consultas`$$
+-- Últimas preguntas hechas al asistente, para detectar dudas frecuentes.
+CREATE PROCEDURE `sp_asistente_listar_consultas`(IN p_limit INT)
+BEGIN
+    SELECT a.id, a.tipo_usuario, a.rol, a.pagina, a.pregunta, a.herramientas, a.exito, a.created_at,
+           CASE a.tipo_usuario
+               WHEN 'admin' THEN (SELECT CONCAT_WS(' ', ad.nombre, ad.apellido)
+                                  FROM administradores ad WHERE ad.id = a.usuario_id)
+               ELSE (SELECT CONCAT_WS(' ', op.nombre, op.apellido)
+                     FROM operadores op WHERE op.id = a.usuario_id)
+           END AS usuario
+    FROM asistente_consultas a
+    ORDER BY a.created_at DESC, a.id DESC
+    LIMIT p_limit;
+END
+$$
+DELIMITER ;
+
+-- sp_asistente_registrar_consulta.sql
+DELIMITER $$
+DROP PROCEDURE IF EXISTS `sp_asistente_registrar_consulta`$$
+-- Guarda cada pregunta hecha al asistente (bitácora).
+CREATE PROCEDURE `sp_asistente_registrar_consulta`(IN p_tipo_usuario VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, IN p_usuario_id INT, IN p_rol VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, IN p_pagina VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, IN p_pregunta TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, IN p_herramientas VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, IN p_tokens_entrada INT, IN p_tokens_salida INT, IN p_exito TINYINT)
+BEGIN
+    INSERT INTO asistente_consultas (tipo_usuario, usuario_id, rol, pagina, pregunta, herramientas,
+                                     tokens_entrada, tokens_salida, exito)
+    VALUES (p_tipo_usuario, p_usuario_id, p_rol, LEFT(p_pagina, 255), p_pregunta, p_herramientas,
+            p_tokens_entrada, p_tokens_salida, p_exito);
+END
+$$
+DELIMITER ;
+
+-- sp_asistente_resumen_estatus.sql
+DELIMITER $$
+DROP PROCEDURE IF EXISTS `sp_asistente_resumen_estatus`$$
+-- Resumen de pedidos por estatus y solicitudes pendientes de una sucursal.
+CREATE PROCEDURE `sp_asistente_resumen_estatus`(IN p_sucursal VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci)
+BEGIN
+    -- Panorama de la operación para administradores: pedidos por estatus y solicitudes pendientes.
+    SELECT CAST(o.status AS CHAR) AS concepto, COUNT(*) AS total
+    FROM orders o
+    WHERE (
+            UPPER(TRIM(p_sucursal)) = 'TODAS'
+         OR (UPPER(TRIM(p_sucursal)) = 'CDMX'
+             AND UPPER(IFNULL(o.grupo_almacen, '')) = 'ALMACENES MEXICO')
+         OR (UPPER(TRIM(p_sucursal)) NOT IN ('TODAS', 'CDMX')
+             AND UPPER(IFNULL(o.grupo_almacen, '')) <> 'ALMACENES MEXICO')
+      )
+    GROUP BY o.status
+
+    UNION ALL
+
+    SELECT 'Solicitudes pendientes de autorizar' AS concepto, COUNT(*) AS total
+    FROM solicitudes_autorizacion s
+    JOIN orders o ON o.id = s.order_id
+    WHERE s.estado = 'Pendiente'
+      AND (
+            UPPER(TRIM(p_sucursal)) = 'TODAS'
+         OR (UPPER(TRIM(p_sucursal)) = 'CDMX'
+             AND UPPER(IFNULL(o.grupo_almacen, '')) = 'ALMACENES MEXICO')
+         OR (UPPER(TRIM(p_sucursal)) NOT IN ('TODAS', 'CDMX')
+             AND UPPER(IFNULL(o.grupo_almacen, '')) <> 'ALMACENES MEXICO')
+      );
+END
+$$
+DELIMITER ;
+
 -- sp_autorizar_resurtido_admin.sql
 DELIMITER $$
 DROP PROCEDURE IF EXISTS `sp_autorizar_resurtido_admin`$$

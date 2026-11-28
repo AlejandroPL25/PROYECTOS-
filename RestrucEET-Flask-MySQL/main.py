@@ -35,6 +35,7 @@ from routes.embarque.tracking import tracking
 from routes.vendedores.tracking import tracking_bp
 from routes.vendedores.vendedores import vendedores_bp
 from routes.admin.ecommerce import ecommerce
+from routes.asistente.asistente import asistente_bp, inyectar_widget
 
 load_dotenv() # Carga variables de entorno desde un archivo .env
 # Instalar dependencias necesarias: pip install -r requirements.txt
@@ -90,6 +91,10 @@ app.register_blueprint(tracking)
 app.register_blueprint(tracking_bp)
 app.register_blueprint(vendedores_bp)
 app.register_blueprint(ecommerce)
+app.register_blueprint(asistente_bp)
+
+# Asistente de ayuda con IA: agrega el widget de chat a las pantallas internas
+app.after_request(inyectar_widget)
 app.config['JSONIFY_PRETTYPRINT_REGULAR'] = True
 
 # Esto creará un archivo llamado 'errores_servidor.log'.

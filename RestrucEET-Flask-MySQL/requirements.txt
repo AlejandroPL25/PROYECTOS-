@@ -16,6 +16,9 @@ cryptography==46.0.5
 
 # Integraciones con paqueterías
 requests==2.32.5
+
+# Asistente de ayuda con IA
+anthropic==2.14.0
 urllib3==2.5.0
 
 # Reportes, etiquetas y PDFs

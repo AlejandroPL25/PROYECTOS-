@@ -58,11 +58,13 @@
                 <option value="{{ current_user.nombre }} {{ current_user.apellido }}" class="fw-bold text-success">
                     Yo mismo ({{ current_user.nombre }} {{ current_user.apellido }})
                 </option>
-                <optgroup label="Supervisores">
-                    <option value="Omar Ortiz">Omar Ortiz</option>
-                    <option value="Karina Orozco">Karina Orozco</option>
-                    <option value="Miguel Osorio">Miguel Osorio</option>
+                {% if auditores %}
+                <optgroup label="Personal registrado">
+                    {% for a in auditores %}
+                    <option value="{{ a.nombre }} {{ a.apellido }}">{{ a.nombre }} {{ a.apellido }}</option>
+                    {% endfor %}
                 </optgroup>
+                {% endif %}
             </select>
         </section>
 
